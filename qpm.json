@@ -23,7 +23,7 @@
       ],
       "qmod": [
         "pwsh ./build.ps1 -clean",
-        "pwsh ./createqmod.ps1 SongDownloader"
+        "pwsh ./createqmod.ps1 SongDownloaderPlus"
       ]
     },
     "ndk": "^29.0.14206865",
