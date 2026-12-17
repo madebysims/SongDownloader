@@ -23,5 +23,9 @@ DECLARE_CONFIG(ModConfig) {
     CONFIG_VALUE(Mode, std::string, "Mode", "Any", "Only maps with this game mode (360, 90, One Saber...)");
     CONFIG_VALUE(Difficulty, std::string, "Difficulty", "Any", "Only maps that have this difficulty");
     CONFIG_VALUE(NPSRange, std::string, "NPS", "Any", "Notes per second (on the selected difficulty, if any)");
+    // Favorite filter combinations (filter values joined with '|', empty = not saved yet)
+    CONFIG_VALUE(Preset1, std::string, "Favorite Filters 1", "");
+    CONFIG_VALUE(Preset2, std::string, "Favorite Filters 2", "");
+    CONFIG_VALUE(Preset3, std::string, "Favorite Filters 3", "");
     CONFIG_VALUE(SearchIn, std::string, "Search In", "Everything", "Artist Only: keep maps whose artist contains the search text");
 };

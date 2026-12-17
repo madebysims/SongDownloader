@@ -3,6 +3,7 @@
 #include "CustomLogger.hpp"
 
 #include "bsml/shared/BSML/SharedCoroutineStarter.hpp"
+#include "bsml/shared/BSML/MainThreadScheduler.hpp"
 #include "bsml/shared/Helpers/delegates.hpp"
 #include "bsml/shared/Helpers/getters.hpp"
 #include "custom-types/shared/coroutine.hpp"
@@ -39,6 +40,25 @@ namespace SongPreview {
             return container->Resolve<GlobalNamespace::SongPreviewPlayer*>();
         }
 
+        // Plays the clip and starts it again each time it ends, like the game's previews, until
+        // another song is selected or the screen is closed; then the clip is freed
+        void PlayLooped(UnityEngine::AudioClip* clip, int id) {
+            auto player = GetPlayer();
+            if (!clip || !player || id != requestId) {
+                if (clip) UnityEngine::Object::Destroy(clip);
+                return;
+            }
+            std::function<void()> onFadeOut = [clip, id]() {
+                if (id != requestId) {
+                    UnityEngine::Object::Destroy(clip);
+                    return;
+                }
+                // Ended by itself: start again on the next frame
+                BSML::MainThreadScheduler::Schedule([clip, id] { PlayLooped(clip, id); });
+            };
+            player->CrossfadeTo(clip, -5, 0, clip->get_length(), BSML::MakeDelegate<System::Action*>(onFadeOut));
+        }
+
         custom_types::Helpers::Coroutine LoadAndPlay(std::string url, std::string hash, int id) {
             auto request = UnityEngine::Networking::UnityWebRequestMultimedia::GetAudioClip(url, UnityEngine::AudioType::MPEG);
             co_yield reinterpret_cast<System::Collections::IEnumerator*>(request->SendWebRequest());
@@ -61,20 +81,14 @@ namespace SongPreview {
                 co_return;
             }
 
-            // When the preview ends or is replaced: free the clip. The map stays selected,
-            // like in the game, and selecting it again plays the preview again
-            std::function<void()> onFadeOut = [clipPtr = clip.unsafePtr(), id]() {
-                if (clipPtr) UnityEngine::Object::Destroy(clipPtr);
-                if (id == requestId) playing = false;
-            };
-            player->CrossfadeTo(clip, -5, 0, clip->get_length(), BSML::MakeDelegate<System::Action*>(onFadeOut));
+            PlayLooped(clip.unsafePtr(), id);
             co_return;
         }
     }
 
     void Select(std::string const& hash, std::string const& previewUrl) {
         if (hash.empty() || previewUrl.empty()) return;
-        if (hash == currentHash && playing) return;
+        if (hash == currentHash && playing) return;  // already looping
         requestId++;
         playing = true;
         bool changed = hash != currentHash;
