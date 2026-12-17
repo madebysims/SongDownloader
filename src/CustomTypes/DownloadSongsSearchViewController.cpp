@@ -1,4 +1,5 @@
 #include "CustomTypes/DownloadSongsSearchViewController.hpp"
+#include "SearchFilters.hpp"
 
 #include "CustomLogger.hpp"
 #include "CustomTypes/DownloadSongsPlaylistViewController.hpp"
@@ -228,15 +229,21 @@ void DownloadSongsSearchViewController::SearchKey(int currentSearchIndex) {
 }
 
 void DownloadSongsSearchViewController::SearchSongs(int currentSearchIndex) {
-    BeatSaver::API::SearchPagedAsync(DownloadSongsSearchViewController::SearchQuery, DownloadSongsSearchViewController::searchPage,
+    BeatSaver::API::SearchPagedWithParamsAsync(DownloadSongsSearchViewController::SearchQuery, DownloadSongsSearchViewController::searchPage,
         [this, currentSearchIndex](std::optional<BeatSaver::Page> page) {
             if (currentSearchIndex == DownloadSongsSearchViewController::searchIndex) {
                 BSML::MainThreadScheduler::Schedule(
                     [this, currentSearchIndex, page] {
                         if (currentSearchIndex == DownloadSongsSearchViewController::searchIndex) {
                             if (page && UpdatePagination(*page)) return;
-                            if (page.has_value() && !page.value().GetDocs().empty()) {
-                                auto maps = page.value().GetDocs();
+                            // Keep only the maps that pass the filters the API can't apply (difficulty, artist)
+                            std::vector<BeatSaver::Beatmap> maps;
+                            if (page.has_value()) {
+                                for (auto& map : page.value().GetDocs()) {
+                                    if (SearchFilters::Matches(map, DownloadSongsSearchViewController::SearchQuery)) maps.push_back(map);
+                                }
+                            }
+                            if (!maps.empty()) {
                                 auto mapsSize = maps.size();
                                 int mapIndex = 0;
                                 for (int i = 0; i < ENTRIES_PER_PAGE; i++) {
@@ -253,7 +260,9 @@ void DownloadSongsSearchViewController::SearchSongs(int currentSearchIndex) {
                                 }
                             }
                             else {
+                                for (int i = 0; i < ENTRIES_PER_PAGE; i++) searchEntries[i].Disable();
                                 if (!BeatSaver::API::exception.empty()) loadingControl->ShowText(BeatSaver::API::exception, true);
+                                else if (page.has_value() && !page.value().GetDocs().empty()) loadingControl->ShowText("No matches on this page,\ntry the next page", true);
                                 else if (DownloadSongsSearchViewController::SearchQuery.empty()) loadingControl->ShowText("No Results,\nis your Internet working?", true);
                                 else loadingControl->ShowText("No Songs Found!", true);
                             }
@@ -267,7 +276,8 @@ void DownloadSongsSearchViewController::SearchSongs(int currentSearchIndex) {
             getModConfig().Ranked.GetValue(),
             getModConfig().ME.GetValue(),
             getModConfig().NE.GetValue(),
-            getModConfig().Chroma.GetValue());
+            getModConfig().Chroma.GetValue(),
+            SearchFilters::BuildExtraParams(DownloadSongsSearchViewController::SearchQuery));
 }
 
 void DownloadSongsSearchViewController::SearchUser(int currentSearchIndex) {

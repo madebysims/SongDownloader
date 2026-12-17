@@ -85,6 +85,9 @@ namespace BeatSaver::API {
     /// <param name="Chroma"> MappingExtensions maps should be included in search default "" for unset can be "true" or "false" otherwise</param>
     SONGDOWNLOADER_EXPORT void SearchPagedAsync(std::string query, int pageIndex, std::function<void(std::optional<BeatSaver::Page>)> finished, std::string sortOrder = "Relevance", std::string automapper = "", std::string ranked = "", std::string ME = "", std::string NE = "", std::string Chroma = "");
 
+    /// Same as SearchPagedAsync, plus extraParams appended to the URL as-is (each one starting with '&').
+    SONGDOWNLOADER_EXPORT void SearchPagedWithParamsAsync(std::string query, int pageIndex, std::function<void(std::optional<BeatSaver::Page>)> finished, std::string sortOrder, std::string automapper, std::string ranked, std::string ME, std::string NE, std::string Chroma, std::string extraParams);
+
     SONGDOWNLOADER_EXPORT void DownloadBeatmapAsync(const BeatSaver::Beatmap& beatmap, std::function<void(bool)> finished, std::function<void(float)> progressUpdate = nullptr);
 
     SONGDOWNLOADER_EXPORT void DownloadBeatmapAsync(const BeatSaver::Beatmap& beatmap, const BeatSaver::BeatmapVersion& beatmapVer, std::function<void(bool)> finished, std::function<void(float)> progressUpdate = nullptr);

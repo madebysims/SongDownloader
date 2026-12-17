@@ -14,4 +14,12 @@ DECLARE_CONFIG(ModConfig) {
     CONFIG_VALUE(Ranked, std::string, "Ranked_BeatSaver", "", "If Ranked maps should be included in search results");
 
     CONFIG_VALUE(BookmarkUsername, std::string, "BookmarkUsername", "");
+
+    // Extra BeatSaver search filters (shown in the right-hand panel)
+    CONFIG_VALUE(MinUpVotes, std::string, "Min Upvotes", "Any", "Popularity: only maps with at least this many upvotes");
+    CONFIG_VALUE(MinRating, std::string, "Min Rating", "Any", "Only maps with at least this rating");
+    CONFIG_VALUE(UploadedWithin, std::string, "Uploaded", "Any time", "Only maps uploaded recently");
+    CONFIG_VALUE(Difficulty, std::string, "Difficulty", "Any", "Only maps that have this difficulty");
+    CONFIG_VALUE(NPSRange, std::string, "NPS", "Any", "Notes per second (on the selected difficulty, if any)");
+    CONFIG_VALUE(SearchIn, std::string, "Search In", "Everything", "Artist Only: keep maps whose artist contains the search text");
 };

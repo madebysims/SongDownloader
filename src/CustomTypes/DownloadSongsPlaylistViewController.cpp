@@ -8,6 +8,15 @@
 
 #include "playlistcore/shared/CustomTypes/CoverTableCell.hpp"
 #include "bsml/shared/BSML-Lite.hpp"
+#include "bsml/shared/BSML/Components/Backgroundable.hpp"
+#include "UnityEngine/RectOffset.hpp"
+#include "UnityEngine/RectTransform.hpp"
+#include "UnityEngine/GameObject.hpp"
+#include "UnityEngine/UI/VerticalLayoutGroup.hpp"
+
+#include "CustomTypes/DownloadSongsSearchViewController.hpp"
+#include "ModConfig.hpp"
+#include "SearchFilters.hpp"
 
 DEFINE_TYPE(SongDownloader, DownloadSongsPlaylistViewController);
 
@@ -52,6 +61,48 @@ void DownloadSongsPlaylistViewController::DidActivate(bool firstActivation, bool
     toggle->GetComponent<UnityEngine::UI::LayoutElement*>()->preferredWidth = 45;
     auto sizeFitter = toggle->gameObject->AddComponent<UnityEngine::UI::ContentSizeFitter*>();
     sizeFitter->horizontalFit = UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize;
+
+    CreateFiltersPanel();
+}
+
+// Panel with the extra BeatSaver search filters, to the right of the playlist list
+void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
+    auto panelObject = UnityEngine::GameObject::New_ctor();
+    auto parent = panelObject->AddComponent<UnityEngine::RectTransform*>();
+    parent->SetParent(transform, false);
+    parent->set_localPosition({15, 0, 0});
+
+    auto layout = BSML::Lite::CreateVerticalLayoutGroup(parent);
+    auto layoutTransform = layout->GetComponent<UnityEngine::RectTransform*>();
+    static ConstString backgroundName("round-rect-panel");
+    layout->get_gameObject()->AddComponent<BSML::Backgroundable*>()->ApplyBackground(backgroundName);
+    layout->set_spacing(1.2f);
+    layout->set_padding(UnityEngine::RectOffset::New_ctor(3, 3, 2, 2));
+
+    auto layoutFitter = layout->get_gameObject()->AddComponent<UnityEngine::UI::ContentSizeFitter*>();
+    layoutFitter->set_horizontalFit(UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize);
+    layoutFitter->set_verticalFit(UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize);
+
+    // Each dropdown saves its choice and runs the search again from page 1
+    auto addFilter = [layoutTransform](auto& configValue, std::vector<std::string_view> const& labels) {
+        auto dropdown = BSML::Lite::CreateDropdown(layoutTransform, configValue.GetName(), configValue.GetValue(), labels,
+            [&configValue](StringW value) {
+                configValue.SetValue(std::string(value));
+                DownloadSongsSearchViewController::SetPage(0);
+                DownloadSongsSearchViewController::Search();
+            }
+        );
+        BSML::Lite::AddHoverHint(dropdown->get_gameObject(), configValue.GetHoverHint());
+        dropdown->get_transform()->GetParent()->template GetComponent<UnityEngine::UI::LayoutElement*>()->set_preferredWidth(50.0f);
+    };
+
+    auto& config = getModConfig();
+    addFilter(config.MinUpVotes, SearchFilters::MinUpVotesLabels);
+    addFilter(config.MinRating, SearchFilters::MinRatingLabels);
+    addFilter(config.UploadedWithin, SearchFilters::UploadedLabels);
+    addFilter(config.Difficulty, SearchFilters::DifficultyLabels);
+    addFilter(config.NPSRange, SearchFilters::NPSLabels);
+    addFilter(config.SearchIn, SearchFilters::SearchInLabels);
 }
 
 PlaylistCore::Playlist* DownloadSongsPlaylistViewController::GetSelectedPlaylist() {

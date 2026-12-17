@@ -346,16 +346,22 @@ namespace BeatSaver::API {
     }
 
     void SearchPagedAsync(std::string query, int pageIndex, std::function<void(std::optional<BeatSaver::Page>)> finished, std::string sortOrder, std::string automapper, std::string ranked, std::string ME, std::string NE, std::string Chroma) {
+        SearchPagedWithParamsAsync(query, pageIndex, finished, sortOrder, automapper, ranked, ME, NE, Chroma, "");
+    }
+
+    void SearchPagedWithParamsAsync(std::string query, int pageIndex, std::function<void(std::optional<BeatSaver::Page>)> finished, std::string sortOrder, std::string automapper, std::string ranked, std::string ME, std::string NE, std::string Chroma, std::string extraParams) {
         exception.clear();
         std::stringstream searchStream;
         searchStream << API_URL "/search/text/" << pageIndex;
-        searchStream << "?sortOrder=" << sortOrder;
+        // The current API documents "order"; "sortOrder" is kept for compatibility.
+        searchStream << "?sortOrder=" << sortOrder << "&order=" << sortOrder;
         if (!query.empty()) searchStream << "&q=" << query;
         if (!automapper.empty()) searchStream << "&automapper=" << automapper;
         if (!ranked.empty()) searchStream << "&ranked=" << ranked;
         if (!ME.empty()) searchStream << "&me=" << ME;
         if (!NE.empty()) searchStream << "&noodle=" << NE;
         if (!Chroma.empty()) searchStream << "&chroma=" << Chroma;
+        searchStream << extraParams;
         auto searchPath = searchStream.str();
         LOG_DEBUG("SearchPagedAsync: {}", searchPath);
         WebUtils::GetJSONAsync(searchPath,

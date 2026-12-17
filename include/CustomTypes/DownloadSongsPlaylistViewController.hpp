@@ -13,6 +13,8 @@ DECLARE_CLASS_CODEGEN(SongDownloader, DownloadSongsPlaylistViewController, HMUI:
 
     DECLARE_INSTANCE_METHOD(void, RefreshPlaylistList);
 
+    void CreateFiltersPanel();
+
     DECLARE_OVERRIDE_METHOD_MATCH(void, DidActivate, &HMUI::ViewController::DidActivate, bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling);
 
     DECLARE_DEFAULT_CTOR();
