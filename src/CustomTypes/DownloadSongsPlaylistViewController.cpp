@@ -85,7 +85,9 @@ void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
 
     // Each dropdown saves its choice and runs the search again from page 1
     auto addFilter = [layoutTransform](auto& configValue, std::vector<std::string_view> const& labels) {
-        auto dropdown = BSML::Lite::CreateDropdown(layoutTransform, configValue.GetName(), configValue.GetValue(), labels,
+        // CreateDropdown takes a mutable span, so pass a local copy of the choices
+        std::vector<std::string_view> values(labels.begin(), labels.end());
+        auto dropdown = BSML::Lite::CreateDropdown(layoutTransform, configValue.GetName(), configValue.GetValue(), values,
             [&configValue](StringW value) {
                 configValue.SetValue(std::string(value));
                 DownloadSongsSearchViewController::SetPage(0);
