@@ -23,7 +23,9 @@ namespace SongPreview {
 
     namespace {
         std::string currentHash;
-        // Increased on every Toggle/Stop, so a preview that finishes loading late is ignored
+        // True while the selected map's preview is loading or playing
+        bool playing = false;
+        // Increased on every Select/Stop, so a preview that finishes loading late is ignored
         int requestId = 0;
         std::function<void()> onChanged;
 
@@ -44,10 +46,7 @@ namespace SongPreview {
             if (request->GetError() != UnityEngine::Networking::UnityWebRequest::UnityWebRequestError::OK) {
                 LOG_ERROR("Preview download failed: {}", url);
                 request->Dispose();
-                if (id == requestId) {
-                    currentHash.clear();
-                    NotifyChanged();
-                }
+                if (id == requestId) playing = false;
                 co_return;
             }
 
@@ -62,35 +61,33 @@ namespace SongPreview {
                 co_return;
             }
 
-            // When the preview ends or is replaced: free the clip and reset the button
+            // When the preview ends or is replaced: free the clip. The map stays selected,
+            // like in the game, and selecting it again plays the preview again
             std::function<void()> onFadeOut = [clipPtr = clip.unsafe_ptr(), id]() {
                 if (clipPtr) UnityEngine::Object::Destroy(clipPtr);
-                if (id == requestId) {
-                    currentHash.clear();
-                    NotifyChanged();
-                }
+                if (id == requestId) playing = false;
             };
             player->CrossfadeTo(clip, -5, 0, clip->get_length(), BSML::MakeDelegate<System::Action*>(onFadeOut));
             co_return;
         }
     }
 
-    void Toggle(std::string const& hash, std::string const& previewUrl) {
+    void Select(std::string const& hash, std::string const& previewUrl) {
         if (hash.empty() || previewUrl.empty()) return;
-        if (hash == currentHash) {
-            Stop();
-            return;
-        }
+        if (hash == currentHash && playing) return;
         requestId++;
+        playing = true;
+        bool changed = hash != currentHash;
         currentHash = hash;
-        NotifyChanged();
+        if (changed) NotifyChanged();
         BSML::SharedCoroutineStarter::get_instance()->StartCoroutine(
             custom_types::Helpers::CoroutineHelper::New(LoadAndPlay(previewUrl, hash, requestId)));
     }
 
     void Stop() {
         requestId++;
-        bool wasPlaying = !currentHash.empty();
+        bool wasPlaying = playing;
+        playing = false;
         currentHash.clear();
         if (wasPlaying) {
             if (auto player = GetPlayer()) player->CrossfadeToDefault();

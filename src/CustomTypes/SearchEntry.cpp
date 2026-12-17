@@ -14,7 +14,7 @@ using namespace BSML::Lite;
 using namespace TMPro;
 using namespace SongDownloader;
 
-SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Button* _previewButton, TextMeshProUGUI* _ratingText) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), previewButton(_previewButton), ratingText(_ratingText) {
+SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Image* _selectionTint, TextMeshProUGUI* _ratingText) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), selectionTint(_selectionTint), ratingText(_ratingText) {
 }
 
 // 0..1 rating -> five stars, rounded to the nearest half star (0.82 -> "★★★★☆")
@@ -104,7 +104,7 @@ void SearchEntry::SetBeatmap(const BeatSaver::Beatmap& _map) {
         }
         });
     UpdateDownloadProgress(true);
-    UpdatePreviewButton();
+    UpdateSelection();
 }
 
 //void SearchEntry::SetBeatmap(const ScoreSaber::Song& _song) {
@@ -182,7 +182,7 @@ void SearchEntry::SetBeatmap(const ScoreSaber::Map& _song) {
         }
         });
     UpdateDownloadProgress(true);
-    UpdatePreviewButton();
+    UpdateSelection();
 }
 
 #pragma endregion
@@ -251,10 +251,11 @@ std::string SearchEntry::GetPreviewURL() {
     return "https://cdn.beatsaver.com/" + hash + ".mp3";
 }
 
-void SearchEntry::UpdatePreviewButton() {
-    if (!previewButton) return;
-    bool playing = !SongPreview::CurrentHash().empty() && SongPreview::CurrentHash() == GetSongHash();
-    SetButtonText(previewButton.ptr(), playing ? "Stop" : "Ascolta");
+void SearchEntry::UpdateSelection() {
+    if (!selectionTint) return;
+    bool selected = !SongPreview::CurrentHash().empty() && SongPreview::CurrentHash() == GetSongHash();
+    // Light blue tint on the selected row, transparent on the others
+    selectionTint->set_color(selected ? UnityEngine::Color(0.25f, 0.65f, 1.0f, 0.22f) : UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
 void SearchEntry::SetRatingStars(std::string const& stars) {

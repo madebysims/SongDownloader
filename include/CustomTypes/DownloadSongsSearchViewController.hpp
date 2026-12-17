@@ -4,6 +4,7 @@
 #include "UnityEngine/GameObject.hpp"
 #include "UnityEngine/Transform.hpp"
 #include "UnityEngine/UI/Button.hpp"
+#include "UnityEngine/UI/Image.hpp"
 #include "HMUI/ViewController.hpp"
 #include "HMUI/ImageView.hpp"
 #include "HMUI/InputFieldView.hpp"
@@ -41,7 +42,7 @@ namespace SongDownloader {
         safe_ptr<TMPro::TextMeshProUGUI*> line2Component;
         safe_ptr<HMUI::ImageView*> coverImageView;
         safe_ptr<UnityEngine::UI::Button*> downloadButton;
-        safe_ptr<UnityEngine::UI::Button*> previewButton;
+        safe_ptr<UnityEngine::UI::Image*> selectionTint;
         safe_ptr<TMPro::TextMeshProUGUI*> ratingText;
 
     public:
@@ -63,7 +64,7 @@ namespace SongDownloader {
 
         SearchEntry() = default;
 
-        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton, UnityEngine::UI::Button* _previewButton, TMPro::TextMeshProUGUI* _ratingText);
+        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton, UnityEngine::UI::Image* _selectionTint, TMPro::TextMeshProUGUI* _ratingText);
 
         // Stars shown in the strip under the cover; empty hides the strip
         void SetRatingStars(std::string const& stars);
@@ -71,8 +72,8 @@ namespace SongDownloader {
         // Address of the short mp3 preview BeatSaver makes for this map
         std::string GetPreviewURL();
 
-        // Shows "Stop" on the row whose preview is playing, "Ascolta" on the others
-        void UpdatePreviewButton();
+        // Tints the row if it is the selected song
+        void UpdateSelection();
 
         const BeatSaver::Beatmap& GetBeatmap();
 

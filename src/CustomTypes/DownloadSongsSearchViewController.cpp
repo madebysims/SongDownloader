@@ -105,14 +105,13 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         auto songNameTextComponent = levelBar->_songNameText;
         songNameTextComponent->set_fontSize(4.2f);
         songNameTextComponent->set_overflowMode(TextOverflowModes::Ellipsis);
-        // Right margin leaves room for the Ascolta and Download buttons
-        songNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 22.0f, 0.0f));
+        songNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 9.0f, 0.0f));
 
         auto authorNameTextComponent = levelBar->_authorNameText;
         authorNameTextComponent->set_richText(true);
         authorNameTextComponent->set_fontSize(3.2f);
         authorNameTextComponent->set_overflowMode(TextOverflowModes::Ellipsis);
-        authorNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 22.0f, 0.0f));
+        authorNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 9.0f, 0.0f));
 
         static ConstString bgName("BG");
         Transform* backgroundTransform = levelBarTransform->Find(bgName);
@@ -143,32 +142,50 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         ratingText->set_color(UnityEngine::Color(1.0f, 0.78f, 0.24f, 1.0f));
         ratingText->set_raycastTarget(false);
 
+        // Touch area over the whole row (same size as its background): tapping the row
+        // selects the song and plays its preview. It also tints the row when selected.
+        static ConstString rowClickAreaName("RowClickArea");
+        auto rowClickArea = GameObject::New_ctor(rowClickAreaName);
+        auto clickRect = rowClickArea->AddComponent<RectTransform*>();
+        clickRect->SetParent(levelBarTransform, false);
+        auto backgroundRect = backgroundTransform->GetComponent<RectTransform*>();
+        clickRect->set_anchorMin(backgroundRect->get_anchorMin());
+        clickRect->set_anchorMax(backgroundRect->get_anchorMax());
+        clickRect->set_pivot(backgroundRect->get_pivot());
+        clickRect->set_sizeDelta(backgroundRect->get_sizeDelta());
+        clickRect->set_anchoredPosition(backgroundRect->get_anchoredPosition());
+        clickRect->set_localScale(backgroundRect->get_localScale());
+        auto clickImage = rowClickArea->AddComponent<UnityEngine::UI::Image*>();
+        clickImage->set_color(UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.0f));
+        rowClickArea->AddComponent<Button*>();
+
+        // Created after the touch area, so it stays on top and gets its own taps
         Button* prefabDownloadButton = CreateUIButton(levelBarTransform, "Download", "PracticeButton", {0, 0}, {21.0f, 11.0f}, nullptr);
         prefabDownloadButton->get_gameObject()->set_name("DownloadButton");
-        Button* prefabPreviewButton = CreateUIButton(levelBarTransform, "Ascolta", "PracticeButton", {0, 0}, {14.0f, 11.0f}, nullptr);
-        prefabPreviewButton->get_gameObject()->set_name("PreviewButton");
+        prefabDownloadButton->get_transform()->SetAsLastSibling();
         prefab->SetActive(false);
     }
     for(int i = 0; i < ENTRIES_PER_PAGE; i++) {
         auto copy = Object::Instantiate(prefab.ptr(), parent);
         LevelBar* copyLevelBar = copy->GetComponentInChildren<LevelBar*>();
         static ConstString downloadButtonName("DownloadButton");
-        static ConstString previewButtonName("PreviewButton");
+        static ConstString rowClickAreaChildName("RowClickArea");
         Button* downloadButton = copyLevelBar->get_transform()->Find(downloadButtonName)->GetComponent<Button*>();
         downloadButton->get_transform()->set_localPosition(Vector3(36.5f, -7.0f, 0.0f));
-        Button* previewButton = copyLevelBar->get_transform()->Find(previewButtonName)->GetComponent<Button*>();
-        previewButton->get_transform()->set_localPosition(Vector3(18.5f, -7.0f, 0.0f));
+        Transform* rowClickTransform = copyLevelBar->get_transform()->Find(rowClickAreaChildName);
+        Button* rowButton = rowClickTransform->GetComponent<Button*>();
+        UnityEngine::UI::Image* selectionTint = rowClickTransform->GetComponent<UnityEngine::UI::Image*>();
         Transform* artworkTransform = copyLevelBar->get_transform()->Find(songArtworkName);
         HMUI::ImageView* artwork = artworkTransform->GetComponent<HMUI::ImageView*>();
         static ConstString ratingStripChildName("RatingStrip");
         auto rowRatingText = artworkTransform->Find(ratingStripChildName)->GetComponentInChildren<TMPro::TextMeshProUGUI*>();
 
-        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton, previewButton, rowRatingText);
-        previewButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
+        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton, selectionTint, rowRatingText);
+        rowButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
             (std::function<void()>) [this, i] {
                 auto& entry = searchEntries[i];
                 if (!entry.IsEnabled()) return;
-                SongPreview::Toggle(entry.GetSongHash(), entry.GetPreviewURL());
+                SongPreview::Select(entry.GetSongHash(), entry.GetPreviewURL());
             }
         ));
         downloadButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
@@ -650,11 +667,11 @@ void DownloadSongsSearchViewController::DidActivate(bool firstActivation, bool a
             }
         });
 
-        // Keep the Ascolta/Stop labels in step with the preview that is playing
+        // Keep the highlighted row in step with the selected song
         SongPreview::SetOnChanged([] {
             if (!searchViewController) return;
             for (auto& entry : searchViewController->searchEntries) {
-                if (entry.IsEnabled()) entry.UpdatePreviewButton();
+                if (entry.IsEnabled()) entry.UpdateSelection();
             }
         });
         auto container = CreateScrollView(get_transform());
