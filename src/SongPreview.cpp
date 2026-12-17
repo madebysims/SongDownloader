@@ -63,7 +63,7 @@ namespace SongPreview {
 
             // When the preview ends or is replaced: free the clip. The map stays selected,
             // like in the game, and selecting it again plays the preview again
-            std::function<void()> onFadeOut = [clipPtr = clip.unsafe_ptr(), id]() {
+            std::function<void()> onFadeOut = [clipPtr = clip.unsafePtr(), id]() {
                 if (clipPtr) UnityEngine::Object::Destroy(clipPtr);
                 if (id == requestId) playing = false;
             };
