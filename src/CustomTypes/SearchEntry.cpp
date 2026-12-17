@@ -5,6 +5,9 @@
 #include "CustomLogger.hpp"
 #include "SongPreview.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 using namespace UnityEngine;
 using namespace UnityEngine::UI;
 using namespace BSML::Lite;
@@ -12,6 +15,17 @@ using namespace TMPro;
 using namespace SongDownloader;
 
 SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Button* _previewButton) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), previewButton(_previewButton) {
+}
+
+// 0..1 rating -> five stars, rounded to the nearest half star (0.82 -> "★★★★☆")
+static std::string RatingStars(float rating) {
+    int halves = std::clamp(static_cast<int>(std::lround(rating * 10.0f)), 0, 10);
+    std::string stars;
+    for (int i = 0; i < halves / 2; i++) stars += "\u2605";
+    bool half = halves % 2 == 1;
+    if (half) stars += "\u00bd";
+    for (int i = halves / 2 + (half ? 1 : 0); i < 5; i++) stars += "\u2606";
+    return stars;
 }
 
 #pragma region Map/Song Getters
@@ -60,7 +74,13 @@ void SearchEntry::SetBeatmap(const BeatSaver::Beatmap& _map) {
     if (ModsUsed.ends_with(", ")) ModsUsed.erase(ModsUsed.length() - 2);
 
     std::stringstream line2;
-    line2 << "<size=80%><noparse>" << map.GetMetadata().GetSongAuthorName() << "</noparse>";
+    line2 << "<size=80%>";
+    // Gold stars from the BeatSaver rating, like product reviews (none if nobody voted yet)
+    auto const& stats = map.GetStats();
+    if (stats.GetUpVotes() + stats.GetDownVotes() > 0) {
+        line2 << "<color=#FFC83D>" << RatingStars(stats.GetScore()) << "</color> ";
+    }
+    line2 << "<noparse>" << map.GetMetadata().GetSongAuthorName() << "</noparse>";
     line2 << " " << "<size=90%>[<color=#67c16f><noparse>" << map.GetMetadata().GetLevelAuthorName() << "</noparse></color>]";
     if (!ModsUsed.empty()) {
         line2 << " " << "[" << ModsUsed << "]";
