@@ -6,19 +6,19 @@
 #include "bsml/shared/Helpers/creation.hpp"
 #include "HMUI/NoTransitionsButton.hpp"
 using namespace BSML::Helpers;
-using namespace SongDownloader;
+using namespace SongDownloaderPlus;
 
-DEFINE_TYPE(SongDownloader, DownloadSongsFlowCoordinator);
+DEFINE_TYPE(SongDownloaderPlus, DownloadSongsFlowCoordinator);
 
 void DownloadSongsFlowCoordinator::Awake(){
     fcInstance = this;
 
     if(!DownloadSongsOptionsViewController)
-        DownloadSongsOptionsViewController = CreateViewController<SongDownloader::DownloadSongsOptionsViewController*>();
+        DownloadSongsOptionsViewController = CreateViewController<SongDownloaderPlus::DownloadSongsOptionsViewController*>();
     if(!DownloadSongsSearchViewController)
-        DownloadSongsSearchViewController = CreateViewController<SongDownloader::DownloadSongsSearchViewController*>();
+        DownloadSongsSearchViewController = CreateViewController<SongDownloaderPlus::DownloadSongsSearchViewController*>();
     if(!DownloadSongsPlaylistViewController)
-        DownloadSongsPlaylistViewController = CreateViewController<SongDownloader::DownloadSongsPlaylistViewController*>();
+        DownloadSongsPlaylistViewController = CreateViewController<SongDownloaderPlus::DownloadSongsPlaylistViewController*>();
 }
 
 void DownloadSongsFlowCoordinator::DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling){

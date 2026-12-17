@@ -19,9 +19,9 @@
 #include "SearchFilters.hpp"
 #include "SongDetails.hpp"
 
-DEFINE_TYPE(SongDownloader, DownloadSongsPlaylistViewController);
+DEFINE_TYPE(SongDownloaderPlus, DownloadSongsPlaylistViewController);
 
-using namespace SongDownloader;
+using namespace SongDownloaderPlus;
 
 bool DownloadSongsPlaylistViewController::downloadToPlaylistEnabled = true;
 PlaylistCore::Playlist* DownloadSongsPlaylistViewController::selectedPlaylist = nullptr;

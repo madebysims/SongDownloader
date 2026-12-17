@@ -33,10 +33,10 @@ DESERIALIZE_FUNCTION(ErrorCheck) { \
     if (!jsonValue.IsObject()) \
         throw JSONException("expected a JSON object"); \
     if (jsonValue.HasMember("error") && jsonValue["error"].IsString()) \
-        throw SongDownloader::JsonException(SongDownloader::Exceptions::SiteError, jsonValue["error"].GetString()); \
+        throw SongDownloaderPlus::JsonException(SongDownloaderPlus::Exceptions::SiteError, jsonValue["error"].GetString()); \
 }
 
 // #define DESERIALIZE_VALUE_2TYPES(name, jsonName, returnType, checkType2) \
-// if (!jsonValue.HasMember(#jsonName)) throw SongDownloader::JsonException(SongDownloader::Exceptions::NoMember, #jsonName); \
+// if (!jsonValue.HasMember(#jsonName)) throw SongDownloaderPlus::JsonException(SongDownloaderPlus::Exceptions::NoMember, #jsonName); \
 // if (jsonValue[#jsonName].Is##returnType() || jsonValue[#jsonName].Is##checkType2()) name = jsonValue[#jsonName].Get##returnType(); \
-// else throw SongDownloader::JsonException(SongDownloader::Exceptions::WrongType, #jsonName ", Type expected was: " #returnType "or" #checkType2);
+// else throw SongDownloaderPlus::JsonException(SongDownloaderPlus::Exceptions::WrongType, #jsonName ", Type expected was: " #returnType "or" #checkType2);

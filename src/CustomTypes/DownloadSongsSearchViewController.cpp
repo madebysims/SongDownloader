@@ -54,13 +54,13 @@ using namespace TMPro;
 using namespace GlobalNamespace;
 using namespace BSML::Lite;
 
-using namespace SongDownloader;
+using namespace SongDownloaderPlus;
 
-namespace SongDownloader {
+namespace SongDownloaderPlus {
     DownloadSongsSearchViewController* searchViewController;
 }
 
-DEFINE_TYPE(SongDownloader, DownloadSongsSearchViewController);
+DEFINE_TYPE(SongDownloaderPlus, DownloadSongsSearchViewController);
 
 int DownloadSongsSearchViewController::searchIndex = 0;
 

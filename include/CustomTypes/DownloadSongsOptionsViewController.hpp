@@ -5,7 +5,7 @@
 #include "HMUI/ViewController.hpp"
 #include "bsml/shared/BSML/Components/Settings/DropdownListSetting.hpp"
 
-DECLARE_CLASS_CODEGEN(SongDownloader, DownloadSongsOptionsViewController, HMUI::ViewController) {
+DECLARE_CLASS_CODEGEN(SongDownloaderPlus, DownloadSongsOptionsViewController, HMUI::ViewController) {
     DECLARE_INSTANCE_FIELD(BSML::DropdownListSetting*, Automapper);
     DECLARE_INSTANCE_FIELD(BSML::DropdownListSetting*, Service);
     DECLARE_INSTANCE_FIELD(BSML::DropdownListSetting*, ListType_BeatSaver);

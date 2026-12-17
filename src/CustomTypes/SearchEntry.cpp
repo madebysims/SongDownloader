@@ -12,7 +12,7 @@ using namespace UnityEngine;
 using namespace UnityEngine::UI;
 using namespace BSML::Lite;
 using namespace TMPro;
-using namespace SongDownloader;
+using namespace SongDownloaderPlus;
 
 SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Image* _selectionTint, TextMeshProUGUI* _ratingText) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), selectionTint(_selectionTint), ratingText(_ratingText) {
 }

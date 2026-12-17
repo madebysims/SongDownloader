@@ -16,9 +16,9 @@ using namespace UnityEngine;
 using namespace UnityEngine::UI;
 using namespace HMUI;
 using namespace TMPro;
-using namespace SongDownloader;
+using namespace SongDownloaderPlus;
 
-DEFINE_TYPE(SongDownloader, DownloadSongsOptionsViewController);
+DEFINE_TYPE(SongDownloaderPlus, DownloadSongsOptionsViewController);
 
 void DownloadSongsOptionsViewController::DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling) {
     if(firstActivation) {

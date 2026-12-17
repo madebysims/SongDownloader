@@ -32,7 +32,7 @@
 
 #define ENTRIES_PER_PAGE 20
 
-namespace SongDownloader {
+namespace SongDownloaderPlus {
     class SearchEntry {
         BeatSaver::Beatmap map;
         ScoreSaber::Map SSsong;
@@ -96,7 +96,7 @@ namespace SongDownloader {
 
 }
 
-DECLARE_CLASS_CODEGEN(SongDownloader, DownloadSongsSearchViewController, HMUI::ViewController) {
+DECLARE_CLASS_CODEGEN(SongDownloaderPlus, DownloadSongsSearchViewController, HMUI::ViewController) {
 
 public:
 
@@ -108,7 +108,7 @@ public:
     bool UpdatePagination(const BeatSaver::Page& page);
     bool UpdatePagination(const ScoreSaber::Maps& page);
     bool UpdatePagination(std::size_t resultCount, std::optional<int> pageCount);
-    void GoToSong(SongDownloader::SearchEntry entry);
+    void GoToSong(SongDownloaderPlus::SearchEntry entry);
     void EnterSolo(GlobalNamespace::BeatmapLevel* level);
 
     static int searchIndex;
@@ -148,6 +148,6 @@ public:
     DECLARE_DEFAULT_CTOR();
 };
 
-namespace SongDownloader {
+namespace SongDownloaderPlus {
     extern DownloadSongsSearchViewController* searchViewController;
 }
