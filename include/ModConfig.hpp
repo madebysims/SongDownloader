@@ -17,7 +17,8 @@ DECLARE_CONFIG(ModConfig) {
 
     // Extra BeatSaver search filters (shown in the right-hand panel)
     CONFIG_VALUE(MinUpVotes, std::string, "Min Upvotes", "Any", "Popularity: only maps with at least this many upvotes");
-    CONFIG_VALUE(MinRating, std::string, "Min Rating", "Any", "Only maps with at least this rating");
+    // Saved under a new name so old percentage choices ("80%") are not reused as star labels
+    CONFIG_VALUE(MinStars, std::string, "Min Stars", "Any", "Rating from upvotes and downvotes: 5 stars = 100% liked");
     CONFIG_VALUE(UploadedWithin, std::string, "Uploaded", "Any time", "Only maps uploaded recently");
     CONFIG_VALUE(Difficulty, std::string, "Difficulty", "Any", "Only maps that have this difficulty");
     CONFIG_VALUE(NPSRange, std::string, "NPS", "Any", "Notes per second (on the selected difficulty, if any)");

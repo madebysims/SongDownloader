@@ -76,9 +76,11 @@ namespace SearchFilters {
         auto upvotes = config.MinUpVotes.GetValue();
         if (upvotes != "Any") params += "&minUpVotes=" + upvotes;
 
-        // Rating: "80%" -> 0.8
-        auto rating = config.MinRating.GetValue();
-        if (rating != "Any" && rating.size() >= 2) params += "&minRating=0." + rating.substr(0, 1);
+        // Stars -> minimum rating (4 stars = 0.8)
+        auto stars = config.MinStars.GetValue();
+        for (size_t i = 1; i < MinStarsLabels.size(); i++) {
+            if (stars == MinStarsLabels[i]) params += "&minRating=" + std::string(MinStarsRatings[i]);
+        }
 
         // Upload date
         auto uploaded = config.UploadedWithin.GetValue();

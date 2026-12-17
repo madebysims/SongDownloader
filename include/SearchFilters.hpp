@@ -15,7 +15,10 @@ namespace SearchFilters {
 
     // Choices shown in the dropdowns (first entry = no filter)
     inline const std::vector<std::string_view> MinUpVotesLabels = { "Any", "10", "50", "100", "500", "1000", "5000" };
-    inline const std::vector<std::string_view> MinRatingLabels = { "Any", "50%", "60%", "70%", "80%", "90%" };
+    // Stars = BeatSaver rating (from upvotes and downvotes) x 5; MinStarsRatings holds the
+    // minimum rating sent to the API for each label
+    inline const std::vector<std::string_view> MinStarsLabels = { "Any", "★★☆☆☆ +", "★★★☆☆ +", "★★★★☆ +", "★★★★½ +" };
+    inline const std::vector<std::string_view> MinStarsRatings = { "", "0.4", "0.6", "0.8", "0.9" };
     inline const std::vector<std::string_view> UploadedLabels = { "Any time", "Last month", "Last 6 months", "Last year", "Last 2 years" };
     inline const std::vector<std::string_view> DifficultyLabels = { "Any", "Easy", "Normal", "Hard", "Expert", "Expert+" };
     inline const std::vector<std::string_view> NPSLabels = { "Any", "0 - 3", "3 - 5", "5 - 7", "7 - 9", "9+" };

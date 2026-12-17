@@ -100,7 +100,7 @@ void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
 
     auto& config = getModConfig();
     addFilter(config.MinUpVotes, SearchFilters::MinUpVotesLabels);
-    addFilter(config.MinRating, SearchFilters::MinRatingLabels);
+    addFilter(config.MinStars, SearchFilters::MinStarsLabels);
     addFilter(config.UploadedWithin, SearchFilters::UploadedLabels);
     addFilter(config.Difficulty, SearchFilters::DifficultyLabels);
     addFilter(config.NPSRange, SearchFilters::NPSLabels);
