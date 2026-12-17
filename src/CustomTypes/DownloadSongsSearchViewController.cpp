@@ -545,6 +545,9 @@ void DownloadSongsSearchViewController::GetTopRanked(int currentSearchIndex) {
 #pragma endregion
 
 void DownloadSongsSearchViewController::Search() {
+    // Every new search starts from the top of the list (the page is reset by SetPage(0))
+    if (auto scrollView = searchViewController->GetComponentInChildren<HMUI::ScrollView*>())
+        scrollView->ScrollTo(0.0f, false);
     for (int i = 0; i < ENTRIES_PER_PAGE; i++) {
         searchViewController->searchEntries[i].Disable();
     }
