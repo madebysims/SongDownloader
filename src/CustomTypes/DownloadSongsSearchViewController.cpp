@@ -2,6 +2,10 @@
 #include "SearchFilters.hpp"
 #include "SearchKeyboard.hpp"
 #include "SongPreview.hpp"
+#include "TMPro/TextAlignmentOptions.hpp"
+#include "TMPro/FontStyles.hpp"
+#include "UnityEngine/UI/Image.hpp"
+#include "UnityEngine/Color.hpp"
 
 #include "CustomLogger.hpp"
 #include "CustomTypes/DownloadSongsPlaylistViewController.hpp"
@@ -113,7 +117,31 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         static ConstString bgName("BG");
         Transform* backgroundTransform = levelBarTransform->Find(bgName);
         backgroundTransform->set_localScale(Vector3(1.5f, 1.0f, 1.0f));
-        levelBar->get_transform()->Find(songArtworkName)->set_localScale(Vector3(0.96f, 0.96f, 0.96f));
+        auto prefabArtwork = levelBar->get_transform()->Find(songArtworkName);
+        prefabArtwork->set_localScale(Vector3(0.96f, 0.96f, 0.96f));
+
+        // Dark strip along the bottom of the cover, with the rating stars in it
+        static ConstString ratingStripName("RatingStrip");
+        auto ratingStrip = GameObject::New_ctor(ratingStripName);
+        auto stripRect = ratingStrip->AddComponent<RectTransform*>();
+        stripRect->SetParent(prefabArtwork, false);
+        stripRect->set_anchorMin(Vector2(0.0f, 0.0f));
+        stripRect->set_anchorMax(Vector2(1.0f, 0.0f));
+        stripRect->set_pivot(Vector2(0.5f, 0.0f));
+        stripRect->set_sizeDelta(Vector2(0.0f, 3.2f));
+        stripRect->set_anchoredPosition(Vector2(0.0f, 0.0f));
+        auto stripImage = ratingStrip->AddComponent<UnityEngine::UI::Image*>();
+        stripImage->set_color(UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.7f));
+        stripImage->set_raycastTarget(false);
+        auto ratingText = CreateText(stripRect, "", TMPro::FontStyles::Normal, 2.6f, Vector2(0.0f, 0.0f), Vector2(0.0f, 0.0f));
+        auto ratingTextRect = ratingText->GetComponent<RectTransform*>();
+        ratingTextRect->set_anchorMin(Vector2(0.0f, 0.0f));
+        ratingTextRect->set_anchorMax(Vector2(1.0f, 1.0f));
+        ratingTextRect->set_sizeDelta(Vector2(0.0f, 0.0f));
+        ratingTextRect->set_anchoredPosition(Vector2(0.0f, 0.0f));
+        ratingText->set_alignment(TMPro::TextAlignmentOptions::Center);
+        ratingText->set_color(UnityEngine::Color(1.0f, 0.78f, 0.24f, 1.0f));
+        ratingText->set_raycastTarget(false);
 
         Button* prefabDownloadButton = CreateUIButton(levelBarTransform, "Download", "PracticeButton", {0, 0}, {21.0f, 11.0f}, nullptr);
         prefabDownloadButton->get_gameObject()->set_name("DownloadButton");
@@ -132,8 +160,10 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         previewButton->get_transform()->set_localPosition(Vector3(18.5f, -7.0f, 0.0f));
         Transform* artworkTransform = copyLevelBar->get_transform()->Find(songArtworkName);
         HMUI::ImageView* artwork = artworkTransform->GetComponent<HMUI::ImageView*>();
+        static ConstString ratingStripChildName("RatingStrip");
+        auto rowRatingText = artworkTransform->Find(ratingStripChildName)->GetComponentInChildren<TMPro::TextMeshProUGUI*>();
 
-        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton, previewButton);
+        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton, previewButton, rowRatingText);
         previewButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
             (std::function<void()>) [this, i] {
                 auto& entry = searchEntries[i];

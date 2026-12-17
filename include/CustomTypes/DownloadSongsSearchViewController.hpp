@@ -42,6 +42,7 @@ namespace SongDownloader {
         safe_ptr<HMUI::ImageView*> coverImageView;
         safe_ptr<UnityEngine::UI::Button*> downloadButton;
         safe_ptr<UnityEngine::UI::Button*> previewButton;
+        safe_ptr<TMPro::TextMeshProUGUI*> ratingText;
 
     public:
         enum class MapType {
@@ -62,7 +63,10 @@ namespace SongDownloader {
 
         SearchEntry() = default;
 
-        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton, UnityEngine::UI::Button* _previewButton);
+        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton, UnityEngine::UI::Button* _previewButton, TMPro::TextMeshProUGUI* _ratingText);
+
+        // Stars shown in the strip under the cover; empty hides the strip
+        void SetRatingStars(std::string const& stars);
 
         // Address of the short mp3 preview BeatSaver makes for this map
         std::string GetPreviewURL();

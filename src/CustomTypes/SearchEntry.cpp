@@ -14,7 +14,7 @@ using namespace BSML::Lite;
 using namespace TMPro;
 using namespace SongDownloader;
 
-SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Button* _previewButton) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), previewButton(_previewButton) {
+SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Button* _previewButton, TextMeshProUGUI* _ratingText) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), previewButton(_previewButton), ratingText(_ratingText) {
 }
 
 // 0..1 rating -> five stars, rounded to the nearest half star (0.82 -> "★★★★☆")
@@ -73,20 +73,18 @@ void SearchEntry::SetBeatmap(const BeatSaver::Beatmap& _map) {
     }
     if (ModsUsed.ends_with(", ")) ModsUsed.erase(ModsUsed.length() - 2);
 
+    // Line 1 is the song title, line 2 the artist (the mapper is shown later in the game)
     std::stringstream line2;
-    line2 << "<size=80%>";
-    // Gold stars from the BeatSaver rating, like product reviews (none if nobody voted yet)
-    auto const& stats = map.GetStats();
-    if (stats.GetUpVotes() + stats.GetDownVotes() > 0) {
-        line2 << "<color=#FFC83D>" << RatingStars(stats.GetScore()) << "</color> ";
-    }
-    line2 << "<noparse>" << map.GetMetadata().GetSongAuthorName() << "</noparse>";
-    line2 << " " << "<size=90%>[<color=#67c16f><noparse>" << map.GetMetadata().GetLevelAuthorName() << "</noparse></color>]";
+    line2 << "<size=90%><noparse>" << map.GetMetadata().GetSongAuthorName() << "</noparse>";
     if (!ModsUsed.empty()) {
         line2 << " " << "[" << ModsUsed << "]";
     }
 
     line2Component->SetText(line2.str(), true);
+
+    // Gold stars in the strip under the cover (hidden if nobody voted yet)
+    auto const& stats = map.GetStats();
+    SetRatingStars(stats.GetUpVotes() + stats.GetDownVotes() > 0 ? RatingStars(stats.GetScore()) : "");
 
     int currentSearchIndex = DownloadSongsSearchViewController::searchIndex;
 
@@ -162,7 +160,8 @@ void SearchEntry::SetBeatmap(const ScoreSaber::Map& _song) {
         line1Component->set_color(UnityEngine::Color(1, 1, 1, 1));
     }
 
-    line2Component->SetText("<size=80%><noparse>" + SSsong.GetSongAuthorName() + "</noparse>" + " <size=90%>[<color=#67c16f><noparse>" + SSsong.GetLevelAuthorName() + "</noparse></color>]", true);
+    line2Component->SetText("<size=90%><noparse>" + SSsong.GetSongAuthorName() + "</noparse>", true);
+    SetRatingStars("");
 
     int currentSearchIndex = DownloadSongsSearchViewController::searchIndex;
 
@@ -256,6 +255,13 @@ void SearchEntry::UpdatePreviewButton() {
     if (!previewButton) return;
     bool playing = !SongPreview::CurrentHash().empty() && SongPreview::CurrentHash() == GetSongHash();
     SetButtonText(previewButton.ptr(), playing ? "Stop" : "Ascolta");
+}
+
+void SearchEntry::SetRatingStars(std::string const& stars) {
+    if (!ratingText) return;
+    ratingText->set_text(stars);
+    // The dark strip is the text's parent: hide it too when there are no stars
+    ratingText->get_transform()->get_parent()->get_gameObject()->SetActive(!stars.empty());
 }
 
 void SearchEntry::Disable() {
