@@ -3,6 +3,7 @@
 #include "bsml/shared/BSML/MainThreadScheduler.hpp"
 #include "bsml/shared/BSML-Lite/Creation/Image.hpp"
 #include "CustomLogger.hpp"
+#include "SongPreview.hpp"
 
 using namespace UnityEngine;
 using namespace UnityEngine::UI;
@@ -10,7 +11,7 @@ using namespace BSML::Lite;
 using namespace TMPro;
 using namespace SongDownloader;
 
-SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton) {
+SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Button* _previewButton) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), previewButton(_previewButton) {
 }
 
 #pragma region Map/Song Getters
@@ -85,6 +86,7 @@ void SearchEntry::SetBeatmap(const BeatSaver::Beatmap& _map) {
         }
         });
     UpdateDownloadProgress(true);
+    UpdatePreviewButton();
 }
 
 //void SearchEntry::SetBeatmap(const ScoreSaber::Song& _song) {
@@ -161,6 +163,7 @@ void SearchEntry::SetBeatmap(const ScoreSaber::Map& _song) {
         }
         });
     UpdateDownloadProgress(true);
+    UpdatePreviewButton();
 }
 
 #pragma endregion
@@ -216,6 +219,23 @@ void SearchEntry::UpdateDownloadProgress(bool checkLoaded) {
             downloadButton->set_interactable(true);
             break;
     }
+}
+
+std::string SearchEntry::GetPreviewURL() {
+    if (MapType == SearchEntry::MapType::BeatSaver && !map.GetVersions().empty()) {
+        return map.GetVersions().front().GetPreviewURL();
+    }
+    // ScoreSaber lists: BeatSaver keeps the preview under the map hash
+    std::string hash = GetSongHash();
+    if (hash.empty()) return {};
+    std::transform(hash.begin(), hash.end(), hash.begin(), tolower);
+    return "https://cdn.beatsaver.com/" + hash + ".mp3";
+}
+
+void SearchEntry::UpdatePreviewButton() {
+    if (!previewButton) return;
+    bool playing = !SongPreview::CurrentHash().empty() && SongPreview::CurrentHash() == GetSongHash();
+    SetButtonText(previewButton.ptr(), playing ? "Stop" : "Ascolta");
 }
 
 void SearchEntry::Disable() {

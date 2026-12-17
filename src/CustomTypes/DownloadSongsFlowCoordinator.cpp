@@ -1,6 +1,7 @@
 #include "CustomTypes/DownloadSongsFlowCoordinator.hpp"
 
 #include "CustomLogger.hpp"
+#include "SongPreview.hpp"
 
 #include "bsml/shared/Helpers/creation.hpp"
 #include "HMUI/NoTransitionsButton.hpp"
@@ -29,10 +30,12 @@ void DownloadSongsFlowCoordinator::DidActivate(bool firstActivation, bool addedT
 }
 
 void DownloadSongsFlowCoordinator::BackButtonWasPressed(HMUI::ViewController* topViewController){
+    SongPreview::Stop();
     this->_parentFlowCoordinator->DismissFlowCoordinator(this, HMUI::ViewController::AnimationDirection::Horizontal, nullptr, false);
 }
 
 void DownloadSongsFlowCoordinator::Close(bool immediately) {
+    SongPreview::Stop();
     this->_parentFlowCoordinator->DismissFlowCoordinator(this, HMUI::ViewController::AnimationDirection::Horizontal, nullptr, immediately);
 }
 

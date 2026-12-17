@@ -1,3 +1,4 @@
+#include <cctype>
 #include "BeatSaverAPI.hpp"
 
 #include "CustomLogger.hpp"
@@ -345,6 +346,22 @@ namespace BeatSaver::API {
         );
     }
 
+    // Percent-encodes every byte except letters and digits
+    static std::string EncodeQueryValue(std::string const& value) {
+        static constexpr char hex[] = "0123456789ABCDEF";
+        std::string result;
+        for (unsigned char c : value) {
+            if (std::isalnum(c)) {
+                result += static_cast<char>(c);
+            } else {
+                result += '%';
+                result += hex[c >> 4];
+                result += hex[c & 0xF];
+            }
+        }
+        return result;
+    }
+
     void SearchPagedAsync(std::string query, int pageIndex, std::function<void(std::optional<BeatSaver::Page>)> finished, std::string sortOrder, std::string automapper, std::string ranked, std::string ME, std::string NE, std::string Chroma) {
         SearchPagedWithParamsAsync(query, pageIndex, finished, sortOrder, automapper, ranked, ME, NE, Chroma, "");
     }
@@ -355,7 +372,8 @@ namespace BeatSaver::API {
         searchStream << API_URL "/search/text/" << pageIndex;
         // The current API documents "order"; "sortOrder" is kept for compatibility.
         searchStream << "?sortOrder=" << sortOrder << "&order=" << sortOrder;
-        if (!query.empty()) searchStream << "&q=" << query;
+        // Encode the text so symbols like & + # ' and accented letters reach BeatSaver as typed
+        if (!query.empty()) searchStream << "&q=" << EncodeQueryValue(query);
         if (!automapper.empty()) searchStream << "&automapper=" << automapper;
         if (!ranked.empty()) searchStream << "&ranked=" << ranked;
         if (!ME.empty()) searchStream << "&me=" << ME;

@@ -41,6 +41,7 @@ namespace SongDownloader {
         safe_ptr<TMPro::TextMeshProUGUI*> line2Component;
         safe_ptr<HMUI::ImageView*> coverImageView;
         safe_ptr<UnityEngine::UI::Button*> downloadButton;
+        safe_ptr<UnityEngine::UI::Button*> previewButton;
 
     public:
         enum class MapType {
@@ -61,7 +62,13 @@ namespace SongDownloader {
 
         SearchEntry() = default;
 
-        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton);
+        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton, UnityEngine::UI::Button* _previewButton);
+
+        // Address of the short mp3 preview BeatSaver makes for this map
+        std::string GetPreviewURL();
+
+        // Shows "Stop" on the row whose preview is playing, "Ascolta" on the others
+        void UpdatePreviewButton();
 
         const BeatSaver::Beatmap& GetBeatmap();
 

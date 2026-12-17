@@ -1,0 +1,108 @@
+#include "SongPreview.hpp"
+
+#include "CustomLogger.hpp"
+
+#include "bsml/shared/BSML/SharedCoroutineStarter.hpp"
+#include "bsml/shared/Helpers/delegates.hpp"
+#include "bsml/shared/Helpers/getters.hpp"
+#include "custom-types/shared/coroutine.hpp"
+
+#include "GlobalNamespace/SongPreviewPlayer.hpp"
+#include "System/Action.hpp"
+#include "System/Collections/IEnumerator.hpp"
+#include "UnityEngine/AudioClip.hpp"
+#include "UnityEngine/AudioType.hpp"
+#include "UnityEngine/Networking/DownloadHandlerAudioClip.hpp"
+#include "UnityEngine/Networking/UnityWebRequest.hpp"
+#include "UnityEngine/Networking/UnityWebRequestAsyncOperation.hpp"
+#include "UnityEngine/Networking/UnityWebRequestMultimedia.hpp"
+#include "UnityEngine/Object.hpp"
+#include "Zenject/DiContainer.hpp"
+
+namespace SongPreview {
+
+    namespace {
+        std::string currentHash;
+        // Increased on every Toggle/Stop, so a preview that finishes loading late is ignored
+        int requestId = 0;
+        std::function<void()> onChanged;
+
+        void NotifyChanged() {
+            if (onChanged) onChanged();
+        }
+
+        GlobalNamespace::SongPreviewPlayer* GetPlayer() {
+            auto container = BSML::Helpers::GetDiContainer();
+            if (!container) return nullptr;
+            return container->Resolve<GlobalNamespace::SongPreviewPlayer*>();
+        }
+
+        custom_types::Helpers::Coroutine LoadAndPlay(std::string url, std::string hash, int id) {
+            auto request = UnityEngine::Networking::UnityWebRequestMultimedia::GetAudioClip(url, UnityEngine::AudioType::MPEG);
+            co_yield reinterpret_cast<System::Collections::IEnumerator*>(request->SendWebRequest());
+
+            if (request->GetError() != UnityEngine::Networking::UnityWebRequest::UnityWebRequestError::OK) {
+                LOG_ERROR("Preview download failed: {}", url);
+                request->Dispose();
+                if (id == requestId) {
+                    currentHash.clear();
+                    NotifyChanged();
+                }
+                co_return;
+            }
+
+            UnityW<UnityEngine::AudioClip> clip = UnityEngine::Networking::DownloadHandlerAudioClip::GetContent(request);
+            request->Dispose();
+            if (!clip) co_return;
+
+            // Another preview was chosen (or Stop was pressed) while this one was loading
+            auto player = GetPlayer();
+            if (id != requestId || !player) {
+                UnityEngine::Object::Destroy(clip);
+                co_return;
+            }
+
+            // When the preview ends or is replaced: free the clip and reset the button
+            std::function<void()> onFadeOut = [clipPtr = clip.unsafe_ptr(), id]() {
+                if (clipPtr) UnityEngine::Object::Destroy(clipPtr);
+                if (id == requestId) {
+                    currentHash.clear();
+                    NotifyChanged();
+                }
+            };
+            player->CrossfadeTo(clip, -5, 0, clip->get_length(), BSML::MakeDelegate<System::Action*>(onFadeOut));
+            co_return;
+        }
+    }
+
+    void Toggle(std::string const& hash, std::string const& previewUrl) {
+        if (hash.empty() || previewUrl.empty()) return;
+        if (hash == currentHash) {
+            Stop();
+            return;
+        }
+        requestId++;
+        currentHash = hash;
+        NotifyChanged();
+        BSML::SharedCoroutineStarter::get_instance()->StartCoroutine(
+            custom_types::Helpers::CoroutineHelper::New(LoadAndPlay(previewUrl, hash, requestId)));
+    }
+
+    void Stop() {
+        requestId++;
+        bool wasPlaying = !currentHash.empty();
+        currentHash.clear();
+        if (wasPlaying) {
+            if (auto player = GetPlayer()) player->CrossfadeToDefault();
+        }
+        NotifyChanged();
+    }
+
+    std::string const& CurrentHash() {
+        return currentHash;
+    }
+
+    void SetOnChanged(std::function<void()> callback) {
+        onChanged = std::move(callback);
+    }
+}

@@ -1,5 +1,7 @@
 #include "CustomTypes/DownloadSongsSearchViewController.hpp"
 #include "SearchFilters.hpp"
+#include "SearchKeyboard.hpp"
+#include "SongPreview.hpp"
 
 #include "CustomLogger.hpp"
 #include "CustomTypes/DownloadSongsPlaylistViewController.hpp"
@@ -99,13 +101,14 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         auto songNameTextComponent = levelBar->_songNameText;
         songNameTextComponent->set_fontSize(4.2f);
         songNameTextComponent->set_overflowMode(TextOverflowModes::Ellipsis);
-        songNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 9.0f, 0.0f));
+        // Right margin leaves room for the Ascolta and Download buttons
+        songNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 22.0f, 0.0f));
 
         auto authorNameTextComponent = levelBar->_authorNameText;
         authorNameTextComponent->set_richText(true);
         authorNameTextComponent->set_fontSize(3.2f);
         authorNameTextComponent->set_overflowMode(TextOverflowModes::Ellipsis);
-        authorNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 9.0f, 0.0f));
+        authorNameTextComponent->set_margin(Vector4(-2.0f, 0.0f, 22.0f, 0.0f));
 
         static ConstString bgName("BG");
         Transform* backgroundTransform = levelBarTransform->Find(bgName);
@@ -113,17 +116,31 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         levelBar->get_transform()->Find(songArtworkName)->set_localScale(Vector3(0.96f, 0.96f, 0.96f));
 
         Button* prefabDownloadButton = CreateUIButton(levelBarTransform, "Download", "PracticeButton", {0, 0}, {21.0f, 11.0f}, nullptr);
+        prefabDownloadButton->get_gameObject()->set_name("DownloadButton");
+        Button* prefabPreviewButton = CreateUIButton(levelBarTransform, "Ascolta", "PracticeButton", {0, 0}, {14.0f, 11.0f}, nullptr);
+        prefabPreviewButton->get_gameObject()->set_name("PreviewButton");
         prefab->SetActive(false);
     }
     for(int i = 0; i < ENTRIES_PER_PAGE; i++) {
         auto copy = Object::Instantiate(prefab.ptr(), parent);
         LevelBar* copyLevelBar = copy->GetComponentInChildren<LevelBar*>();
-        Button* downloadButton = copy->GetComponentInChildren<Button*>();
+        static ConstString downloadButtonName("DownloadButton");
+        static ConstString previewButtonName("PreviewButton");
+        Button* downloadButton = copyLevelBar->get_transform()->Find(downloadButtonName)->GetComponent<Button*>();
         downloadButton->get_transform()->set_localPosition(Vector3(36.5f, -7.0f, 0.0f));
+        Button* previewButton = copyLevelBar->get_transform()->Find(previewButtonName)->GetComponent<Button*>();
+        previewButton->get_transform()->set_localPosition(Vector3(18.5f, -7.0f, 0.0f));
         Transform* artworkTransform = copyLevelBar->get_transform()->Find(songArtworkName);
         HMUI::ImageView* artwork = artworkTransform->GetComponent<HMUI::ImageView*>();
 
-        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton);
+        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton, previewButton);
+        previewButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
+            (std::function<void()>) [this, i] {
+                auto& entry = searchEntries[i];
+                if (!entry.IsEnabled()) return;
+                SongPreview::Toggle(entry.GetSongHash(), entry.GetPreviewURL());
+            }
+        ));
         downloadButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
             (std::function<void()>) [this, i] {
                 auto& entry = searchEntries[i];
@@ -590,6 +607,26 @@ void DownloadSongsSearchViewController::DidActivate(bool firstActivation, bool a
                 Search();
             }
         );
+
+        // Our keyboard (accents, apostrophe, movable cursor, search while typing) replaces the game's one
+        SearchKeyboard::Attach(SearchField, get_transform(), [](std::string const& text) {
+            if (!searchViewController) return;
+            searchViewController->SearchField->SetText(text);
+            // SetText may already have run the search through the field's callback
+            if (DownloadSongsSearchViewController::SearchQuery != text) {
+                DownloadSongsSearchViewController::SearchQuery = text;
+                SetPage(0);
+                Search();
+            }
+        });
+
+        // Keep the Ascolta/Stop labels in step with the preview that is playing
+        SongPreview::SetOnChanged([] {
+            if (!searchViewController) return;
+            for (auto& entry : searchViewController->searchEntries) {
+                if (entry.IsEnabled()) entry.UpdatePreviewButton();
+            }
+        });
         auto container = CreateScrollView(get_transform());
 
         auto externalComponents = container->GetComponent<BSML::ExternalComponents*>();
