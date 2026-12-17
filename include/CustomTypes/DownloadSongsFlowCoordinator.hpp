@@ -9,14 +9,14 @@
 #include "DownloadSongsSearchViewController.hpp"
 #include "DownloadSongsPlaylistViewController.hpp"
 
-DECLARE_CLASS_CODEGEN(SongDownloader, DownloadSongsFlowCoordinator, HMUI::FlowCoordinator) {
+DECLARE_CLASS_CODEGEN(SongDownloaderPlus, DownloadSongsFlowCoordinator, HMUI::FlowCoordinator) {
     public:
         void GoToSongSelect();
         void Close(bool immediately);
 
-    DECLARE_INSTANCE_FIELD(SongDownloader::DownloadSongsOptionsViewController*, DownloadSongsOptionsViewController);
-    DECLARE_INSTANCE_FIELD(SongDownloader::DownloadSongsSearchViewController*, DownloadSongsSearchViewController);
-    DECLARE_INSTANCE_FIELD(SongDownloader::DownloadSongsPlaylistViewController*, DownloadSongsPlaylistViewController);
+    DECLARE_INSTANCE_FIELD(SongDownloaderPlus::DownloadSongsOptionsViewController*, DownloadSongsOptionsViewController);
+    DECLARE_INSTANCE_FIELD(SongDownloaderPlus::DownloadSongsSearchViewController*, DownloadSongsSearchViewController);
+    DECLARE_INSTANCE_FIELD(SongDownloaderPlus::DownloadSongsPlaylistViewController*, DownloadSongsPlaylistViewController);
 
     DECLARE_INSTANCE_METHOD(void, Awake);
 
@@ -26,4 +26,4 @@ DECLARE_CLASS_CODEGEN(SongDownloader, DownloadSongsFlowCoordinator, HMUI::FlowCo
 
 };
 
-inline UnityW<SongDownloader::DownloadSongsFlowCoordinator> fcInstance;
+inline UnityW<SongDownloaderPlus::DownloadSongsFlowCoordinator> fcInstance;

@@ -1,8 +1,8 @@
 #include "beatsaber-hook/shared/utils/utils-functions.h"
 #include "Exceptions.hpp"
 
-namespace SongDownloader {
-    JsonException::JsonException(SongDownloader::Exceptions key, const std::string& _message) : message(_message) {
+namespace SongDownloaderPlus {
+    JsonException::JsonException(SongDownloaderPlus::Exceptions key, const std::string& _message) : message(_message) {
         switch (key) {
         case Exceptions::SiteError:
             error = message;

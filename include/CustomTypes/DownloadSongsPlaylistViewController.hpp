@@ -7,11 +7,13 @@
 #include "playlistcore/shared/CustomTypes/CustomListSource.hpp"
 #include "playlistcore/shared/PlaylistCore.hpp"
 
-DECLARE_CLASS_CODEGEN(SongDownloader, DownloadSongsPlaylistViewController, HMUI::ViewController) {
+DECLARE_CLASS_CODEGEN(SongDownloaderPlus, DownloadSongsPlaylistViewController, HMUI::ViewController) {
 
     DECLARE_INSTANCE_FIELD_DEFAULT(PlaylistCore::CustomListSource*, list, nullptr);
 
     DECLARE_INSTANCE_METHOD(void, RefreshPlaylistList);
+
+    void CreateFiltersPanel();
 
     DECLARE_OVERRIDE_METHOD_MATCH(void, DidActivate, &HMUI::ViewController::DidActivate, bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling);
 

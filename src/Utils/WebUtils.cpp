@@ -7,7 +7,7 @@
 #include <sstream>
 
 #define TIMEOUT 10
-#define USER_AGENT "QuestSongDownloader/" VERSION " (+https://github.com/darknight1050/SongDownloader)"
+#define USER_AGENT "QuestSongDownloaderPlus/" VERSION " (+https://github.com/madebysims/SongDownloader)"
 
 namespace WebUtils {
 

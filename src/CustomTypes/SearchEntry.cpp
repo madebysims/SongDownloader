@@ -3,14 +3,29 @@
 #include "bsml/shared/BSML/MainThreadScheduler.hpp"
 #include "bsml/shared/BSML-Lite/Creation/Image.hpp"
 #include "CustomLogger.hpp"
+#include "SongPreview.hpp"
+
+#include <algorithm>
+#include <cmath>
 
 using namespace UnityEngine;
 using namespace UnityEngine::UI;
 using namespace BSML::Lite;
 using namespace TMPro;
-using namespace SongDownloader;
+using namespace SongDownloaderPlus;
 
-SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton) {
+SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Image* _selectionTint, TextMeshProUGUI* _ratingText) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), selectionTint(_selectionTint), ratingText(_ratingText) {
+}
+
+// 0..1 rating -> five stars, rounded to the nearest half star (0.82 -> "★★★★☆")
+static std::string RatingStars(float rating) {
+    int halves = std::clamp(static_cast<int>(std::lround(rating * 10.0f)), 0, 10);
+    std::string stars;
+    for (int i = 0; i < halves / 2; i++) stars += "\u2605";
+    bool half = halves % 2 == 1;
+    if (half) stars += "\u00bd";
+    for (int i = halves / 2 + (half ? 1 : 0); i < 5; i++) stars += "\u2606";
+    return stars;
 }
 
 #pragma region Map/Song Getters
@@ -54,14 +69,18 @@ void SearchEntry::SetBeatmap(const BeatSaver::Beatmap& _map) {
     }
     if (ModsUsed.ends_with(", ")) ModsUsed.erase(ModsUsed.length() - 2);
 
+    // Line 1 is the song title, line 2 the artist (the mapper is shown later in the game)
     std::stringstream line2;
-    line2 << "<size=80%><noparse>" << map.GetMetadata().GetSongAuthorName() << "</noparse>";
-    line2 << " " << "<size=90%>[<color=#67c16f><noparse>" << map.GetMetadata().GetLevelAuthorName() << "</noparse></color>]";
+    line2 << "<size=90%><noparse>" << map.GetMetadata().GetSongAuthorName() << "</noparse>";
     if (!ModsUsed.empty()) {
         line2 << " " << "[" << ModsUsed << "]";
     }
 
     line2Component->SetText(line2.str(), true);
+
+    // Gold stars in the strip under the cover (hidden if nobody voted yet)
+    auto const& stats = map.GetStats();
+    SetRatingStars(stats.GetUpVotes() + stats.GetDownVotes() > 0 ? RatingStars(stats.GetScore()) : "");
 
     int currentSearchIndex = DownloadSongsSearchViewController::searchIndex;
 
@@ -81,6 +100,7 @@ void SearchEntry::SetBeatmap(const BeatSaver::Beatmap& _map) {
         }
         });
     UpdateDownloadProgress(true);
+    UpdateSelection();
 }
 
 //void SearchEntry::SetBeatmap(const ScoreSaber::Song& _song) {
@@ -136,7 +156,8 @@ void SearchEntry::SetBeatmap(const ScoreSaber::Leaderboard& _song) {
         line1Component->set_color(UnityEngine::Color(1, 1, 1, 1));
     }
 
-    line2Component->SetText("<size=80%><noparse>" + SSsong.GetSongAuthorName() + "</noparse>" + " <size=90%>[<color=#67c16f><noparse>" + SSsong.GetLevelAuthorName() + "</noparse></color>]", true);
+    line2Component->SetText("<size=90%><noparse>" + SSsong.GetSongAuthorName() + "</noparse>", true);
+    SetRatingStars("");
 
     int currentSearchIndex = DownloadSongsSearchViewController::searchIndex;
 
@@ -156,6 +177,7 @@ void SearchEntry::SetBeatmap(const ScoreSaber::Leaderboard& _song) {
         }
         });
     UpdateDownloadProgress(true);
+    UpdateSelection();
 }
 
 #pragma endregion
@@ -214,6 +236,31 @@ void SearchEntry::UpdateDownloadProgress(bool checkLoaded) {
             }
         }
     );
+}
+
+std::string SearchEntry::GetPreviewURL() {
+    if (MapType == SearchEntry::MapType::BeatSaver && !map.GetVersions().empty()) {
+        return map.GetVersions().front().GetPreviewURL();
+    }
+    // ScoreSaber lists: BeatSaver keeps the preview under the map hash
+    std::string hash = GetSongHash();
+    if (hash.empty()) return {};
+    std::transform(hash.begin(), hash.end(), hash.begin(), tolower);
+    return "https://cdn.beatsaver.com/" + hash + ".mp3";
+}
+
+void SearchEntry::UpdateSelection() {
+    if (!selectionTint) return;
+    bool selected = !SongPreview::CurrentHash().empty() && SongPreview::CurrentHash() == GetSongHash();
+    // Light blue tint on the selected row, transparent on the others
+    selectionTint->set_color(selected ? UnityEngine::Color(0.25f, 0.65f, 1.0f, 0.22f) : UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.0f));
+}
+
+void SearchEntry::SetRatingStars(std::string const& stars) {
+    if (!ratingText) return;
+    ratingText->set_text(stars);
+    // The dark strip is the text's parent: hide it too when there are no stars
+    ratingText->get_transform()->get_parent()->get_gameObject()->SetActive(!stars.empty());
 }
 
 void SearchEntry::Disable() {

@@ -4,6 +4,7 @@
 #include "UnityEngine/GameObject.hpp"
 #include "UnityEngine/Transform.hpp"
 #include "UnityEngine/UI/Button.hpp"
+#include "UnityEngine/UI/Image.hpp"
 #include "HMUI/ViewController.hpp"
 #include "HMUI/ImageView.hpp"
 #include "HMUI/InputFieldView.hpp"
@@ -30,7 +31,7 @@
 
 #define ENTRIES_PER_PAGE 20
 
-namespace SongDownloader {
+namespace SongDownloaderPlus {
     class SearchEntry {
         BeatSaver::Beatmap map;
         ScoreSaber::Leaderboard SSsong;
@@ -39,6 +40,8 @@ namespace SongDownloader {
         TMPro::TextMeshProUGUI* line2Component;
         HMUI::ImageView* coverImageView;
         UnityEngine::UI::Button* downloadButton;
+        UnityEngine::UI::Image* selectionTint;
+        TMPro::TextMeshProUGUI* ratingText;
 
     public:
         enum class MapType {
@@ -59,7 +62,16 @@ namespace SongDownloader {
 
         SearchEntry() = default;
 
-        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton);
+        SearchEntry(UnityEngine::GameObject* _gameObject, TMPro::TextMeshProUGUI* _line1Component, TMPro::TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, UnityEngine::UI::Button* _downloadButton, UnityEngine::UI::Image* _selectionTint, TMPro::TextMeshProUGUI* _ratingText);
+
+        // Stars shown in the strip under the cover; empty hides the strip
+        void SetRatingStars(std::string const& stars);
+
+        // Address of the short mp3 preview BeatSaver makes for this map
+        std::string GetPreviewURL();
+
+        // Tints the row if it is the selected song
+        void UpdateSelection();
 
         const BeatSaver::Beatmap& GetBeatmap();
 
@@ -82,7 +94,7 @@ namespace SongDownloader {
 
 }
 
-DECLARE_CLASS_CODEGEN(SongDownloader, DownloadSongsSearchViewController, HMUI::ViewController) {
+DECLARE_CLASS_CODEGEN(SongDownloaderPlus, DownloadSongsSearchViewController, HMUI::ViewController) {
 
 public:
 
@@ -91,7 +103,7 @@ public:
     static void Search();
 
     static void SetPage(int page);
-    void GoToSong(SongDownloader::SearchEntry entry);
+    void GoToSong(SongDownloaderPlus::SearchEntry entry);
     void EnterSolo(GlobalNamespace::BeatmapLevel* level);
 
     static int searchIndex;
@@ -129,6 +141,6 @@ public:
     DECLARE_DEFAULT_CTOR();
 };
 
-namespace SongDownloader {
+namespace SongDownloaderPlus {
     extern DownloadSongsSearchViewController* searchViewController;
 }

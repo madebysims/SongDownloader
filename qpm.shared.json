@@ -5,12 +5,12 @@
     "sharedDir": "shared",
     "dependenciesDir": "extern",
     "info": {
-      "name": "SongDownloader",
-      "id": "songdownloader",
+      "name": "SongDownloaderPlus",
+      "id": "songdownloaderplus",
       "version": "0.8.7",
       "url": "https://github.com/darknight1050/SongDownloader",
       "additionalData": {
-        "overrideSoName": "libsongdownloader.so",
+        "overrideSoName": "libsongdownloaderplus.so",
         "cmake": true
       }
     },
@@ -25,7 +25,7 @@
         "qmod": [
           "pwsh ./build.ps1 -clean",
           "qpm qmod build",
-          "pwsh ./createqmod.ps1 SongDownloader"
+          "pwsh ./createqmod.ps1 SongDownloaderPlus"
         ]
       },
       "ndk": "^27.2.12479018",
@@ -34,7 +34,7 @@
         "extern/libs"
       ],
       "qmodIncludeFiles": [],
-      "qmodOutput": "SongDownloader.qmod"
+      "qmodOutput": "SongDownloaderPlus.qmod"
     },
     "dependencies": [
       {

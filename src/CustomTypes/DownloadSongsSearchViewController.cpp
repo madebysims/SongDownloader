@@ -1,4 +1,12 @@
 #include "CustomTypes/DownloadSongsSearchViewController.hpp"
+#include "SearchFilters.hpp"
+#include "SearchKeyboard.hpp"
+#include "SongPreview.hpp"
+#include "SongDetails.hpp"
+#include "TMPro/TextAlignmentOptions.hpp"
+#include "TMPro/FontStyles.hpp"
+#include "UnityEngine/UI/Image.hpp"
+#include "UnityEngine/Color.hpp"
 
 #include "CustomLogger.hpp"
 #include "CustomTypes/DownloadSongsPlaylistViewController.hpp"
@@ -41,13 +49,13 @@ using namespace TMPro;
 using namespace GlobalNamespace;
 using namespace BSML::Lite;
 
-using namespace SongDownloader;
+using namespace SongDownloaderPlus;
 
-namespace SongDownloader {
+namespace SongDownloaderPlus {
     DownloadSongsSearchViewController* searchViewController;
 }
 
-DEFINE_TYPE(SongDownloader, DownloadSongsSearchViewController);
+DEFINE_TYPE(SongDownloaderPlus, DownloadSongsSearchViewController);
 
 int DownloadSongsSearchViewController::searchIndex = 0;
 
@@ -98,21 +106,80 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         static ConstString bgName("BG");
         Transform* backgroundTransform = levelBarTransform->Find(bgName);
         backgroundTransform->set_localScale(Vector3(1.5f, 1.0f, 1.0f));
-        levelBar->get_transform()->Find(songArtworkName)->set_localScale(Vector3(0.96f, 0.96f, 0.96f));
+        auto prefabArtwork = levelBar->get_transform()->Find(songArtworkName);
+        prefabArtwork->set_localScale(Vector3(0.96f, 0.96f, 0.96f));
 
+        // Dark strip along the bottom of the cover, with the rating stars in it
+        static ConstString ratingStripName("RatingStrip");
+        auto ratingStrip = GameObject::New_ctor(ratingStripName);
+        auto stripRect = ratingStrip->AddComponent<RectTransform*>();
+        stripRect->SetParent(prefabArtwork, false);
+        stripRect->set_anchorMin(Vector2(0.0f, 0.0f));
+        stripRect->set_anchorMax(Vector2(1.0f, 0.0f));
+        stripRect->set_pivot(Vector2(0.5f, 0.0f));
+        stripRect->set_sizeDelta(Vector2(0.0f, 3.2f));
+        stripRect->set_anchoredPosition(Vector2(0.0f, 0.0f));
+        auto stripImage = ratingStrip->AddComponent<UnityEngine::UI::Image*>();
+        stripImage->set_color(UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.7f));
+        stripImage->set_raycastTarget(false);
+        auto ratingText = CreateText(stripRect, "", TMPro::FontStyles::Normal, 2.6f, Vector2(0.0f, 0.0f), Vector2(0.0f, 0.0f));
+        auto ratingTextRect = ratingText->GetComponent<RectTransform*>();
+        ratingTextRect->set_anchorMin(Vector2(0.0f, 0.0f));
+        ratingTextRect->set_anchorMax(Vector2(1.0f, 1.0f));
+        ratingTextRect->set_sizeDelta(Vector2(0.0f, 0.0f));
+        ratingTextRect->set_anchoredPosition(Vector2(0.0f, 0.0f));
+        ratingText->set_alignment(TMPro::TextAlignmentOptions::Center);
+        ratingText->set_color(UnityEngine::Color(1.0f, 0.78f, 0.24f, 1.0f));
+        ratingText->set_raycastTarget(false);
+
+        // Touch area over the whole row (same size as its background): tapping the row
+        // selects the song and plays its preview. It also tints the row when selected.
+        static ConstString rowClickAreaName("RowClickArea");
+        auto rowClickArea = GameObject::New_ctor(rowClickAreaName);
+        auto clickRect = rowClickArea->AddComponent<RectTransform*>();
+        clickRect->SetParent(levelBarTransform, false);
+        auto backgroundRect = backgroundTransform->GetComponent<RectTransform*>();
+        clickRect->set_anchorMin(backgroundRect->get_anchorMin());
+        clickRect->set_anchorMax(backgroundRect->get_anchorMax());
+        clickRect->set_pivot(backgroundRect->get_pivot());
+        clickRect->set_sizeDelta(backgroundRect->get_sizeDelta());
+        clickRect->set_anchoredPosition(backgroundRect->get_anchoredPosition());
+        clickRect->set_localScale(backgroundRect->get_localScale());
+        auto clickImage = rowClickArea->AddComponent<UnityEngine::UI::Image*>();
+        clickImage->set_color(UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.0f));
+        rowClickArea->AddComponent<Button*>();
+
+        // Created after the touch area, so it stays on top and gets its own taps
         Button* prefabDownloadButton = CreateUIButton(levelBarTransform, "Download", "PracticeButton", {0, 0}, {21.0f, 11.0f}, nullptr);
+        prefabDownloadButton->get_gameObject()->set_name("DownloadButton");
+        prefabDownloadButton->get_transform()->SetAsLastSibling();
         prefab->SetActive(false);
     }
     for(int i = 0; i < ENTRIES_PER_PAGE; i++) {
         auto copy = Object::Instantiate(prefab, parent);
         LevelBar* copyLevelBar = copy->GetComponentInChildren<LevelBar*>();
-        Button* downloadButton = copy->GetComponentInChildren<Button*>();
+        static ConstString downloadButtonName("DownloadButton");
+        static ConstString rowClickAreaChildName("RowClickArea");
+        Button* downloadButton = copyLevelBar->get_transform()->Find(downloadButtonName)->GetComponent<Button*>();
         downloadButton->get_transform()->set_localPosition(Vector3(36.5f, -7.0f, 0.0f));
+        Transform* rowClickTransform = copyLevelBar->get_transform()->Find(rowClickAreaChildName);
+        Button* rowButton = rowClickTransform->GetComponent<Button*>();
+        UnityEngine::UI::Image* selectionTint = rowClickTransform->GetComponent<UnityEngine::UI::Image*>();
         Transform* artworkTransform = copyLevelBar->get_transform()->Find(songArtworkName);
         HMUI::ImageView* artwork = artworkTransform->GetComponent<HMUI::ImageView*>();
+        static ConstString ratingStripChildName("RatingStrip");
+        auto rowRatingText = artworkTransform->Find(ratingStripChildName)->GetComponentInChildren<TMPro::TextMeshProUGUI*>();
 
-        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton);
+        searchEntries[i] = SearchEntry(copy, copyLevelBar->_songNameText, copyLevelBar->_authorNameText, artwork, downloadButton, selectionTint, rowRatingText);
         auto& entry = searchEntries[i];
+        rowButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
+            (std::function<void()>) [this, i] {
+                auto& selectedEntry = searchEntries[i];
+                if (!selectedEntry.IsEnabled()) return;
+                SongPreview::Select(selectedEntry.GetSongHash(), selectedEntry.GetPreviewURL());
+                if (selectedEntry.MapType == SearchEntry::MapType::BeatSaver) SongDetails::Show(selectedEntry.GetBeatmap());
+            }
+        ));
         downloadButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
             (std::function<void()>) [this, &entry] {
                 if (entry.status == SearchEntry::DownloadStatus::Loaded) {
@@ -223,14 +290,20 @@ void DownloadSongsSearchViewController::SearchKey(int currentSearchIndex) {
 }
 
 void DownloadSongsSearchViewController::SearchSongs(int currentSearchIndex) {
-    BeatSaver::API::SearchPagedAsync(DownloadSongsSearchViewController::SearchQuery, DownloadSongsSearchViewController::searchPage,
+    BeatSaver::API::SearchPagedWithParamsAsync(DownloadSongsSearchViewController::SearchQuery, DownloadSongsSearchViewController::searchPage,
         [this, currentSearchIndex](std::optional<BeatSaver::Page> page) {
             if (currentSearchIndex == DownloadSongsSearchViewController::searchIndex) {
                 BSML::MainThreadScheduler::Schedule(
                     [this, currentSearchIndex, page] {
                         if (currentSearchIndex == DownloadSongsSearchViewController::searchIndex) {
-                            if (page.has_value() && !page.value().GetDocs().empty()) {
-                                auto maps = page.value().GetDocs();
+                            // Keep only the maps that pass the filters the API can't apply (difficulty, artist)
+                            std::vector<BeatSaver::Beatmap> maps;
+                            if (page.has_value()) {
+                                for (auto& map : page.value().GetDocs()) {
+                                    if (SearchFilters::Matches(map, DownloadSongsSearchViewController::SearchQuery)) maps.push_back(map);
+                                }
+                            }
+                            if (!maps.empty()) {
                                 auto mapsSize = maps.size();
                                 int mapIndex = 0;
                                 for (int i = 0; i < ENTRIES_PER_PAGE; i++) {
@@ -247,7 +320,9 @@ void DownloadSongsSearchViewController::SearchSongs(int currentSearchIndex) {
                                 }
                             }
                             else {
+                                for (int i = 0; i < ENTRIES_PER_PAGE; i++) searchEntries[i].Disable();
                                 if (!BeatSaver::API::exception.empty()) loadingControl->ShowText(BeatSaver::API::exception, true);
+                                else if (page.has_value() && !page.value().GetDocs().empty()) loadingControl->ShowText("No matches on this page,\ntry the next page", true);
                                 else if (DownloadSongsSearchViewController::SearchQuery.empty()) loadingControl->ShowText("No Results,\nis your Internet working?", true);
                                 else loadingControl->ShowText("No Songs Found!", true);
                             }
@@ -261,7 +336,8 @@ void DownloadSongsSearchViewController::SearchSongs(int currentSearchIndex) {
             getModConfig().Ranked.GetValue(),
             getModConfig().ME.GetValue(),
             getModConfig().NE.GetValue(),
-            getModConfig().Chroma.GetValue());
+            getModConfig().Chroma.GetValue(),
+            SearchFilters::BuildExtraParams(DownloadSongsSearchViewController::SearchQuery));
 }
 
 void DownloadSongsSearchViewController::SearchUser(int currentSearchIndex) {
@@ -531,6 +607,27 @@ void DownloadSongsSearchViewController::DidActivate(bool firstActivation, bool a
                 Search();
             }
         );
+
+        // Our keyboard (accents, apostrophe, movable cursor, search while typing) replaces the game's one
+        SearchKeyboard::Attach(SearchField, get_transform(), [](std::string const& text) {
+            if (!searchViewController) return;
+            searchViewController->SearchField->SetText(text);
+            // SetText may already have run the search through the field's callback
+            if (DownloadSongsSearchViewController::SearchQuery != text) {
+                DownloadSongsSearchViewController::SearchQuery = text;
+                SetPage(0);
+                Search();
+            }
+        });
+
+        // Keep the highlighted row in step with the selected song
+        SongPreview::SetOnChanged([] {
+            if (SongPreview::CurrentHash().empty()) SongDetails::Clear();
+            if (!searchViewController) return;
+            for (auto& entry : searchViewController->searchEntries) {
+                if (entry.IsEnabled()) entry.UpdateSelection();
+            }
+        });
         auto container = CreateScrollView(get_transform());
 
         auto externalComponents = container->GetComponent<BSML::ExternalComponents*>();

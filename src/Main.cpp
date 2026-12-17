@@ -13,7 +13,7 @@
 modloader::ModInfo modInfo{MOD_ID, VERSION, VERSION_LONG};
 
 SONGDOWNLOADER_EXPORT_FUNC void setup(CModInfo* info) {
-    info->id = "SongDownloader";
+    info->id = "SongDownloaderPlus";
     info->version = VERSION;
     info->version_long = VERSION_LONG;
 
@@ -25,10 +25,10 @@ SONGDOWNLOADER_EXPORT_FUNC void setup(CModInfo* info) {
 }
 
 SONGDOWNLOADER_EXPORT_FUNC void late_load() {
-    LOG_INFO("Starting SongDownloader installation...");
+    LOG_INFO("Starting SongDownloaderPlus installation...");
     il2cpp_functions::Init();
     BSML::Init();
     custom_types::Register::AutoRegister();
-    BSML::Register::RegisterMainMenu<SongDownloader::DownloadSongsFlowCoordinator*>("SongDownloader", "More Songs");
-    LOG_INFO("Successfully installed SongDownloader!");
+    BSML::Register::RegisterMainMenu<SongDownloaderPlus::DownloadSongsFlowCoordinator*>("SongDownloaderPlus", "Cerca canzoni");
+    LOG_INFO("Successfully installed SongDownloaderPlus!");
 }
