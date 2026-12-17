@@ -1,5 +1,6 @@
 #include "SearchKeyboard.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -25,6 +26,17 @@
 #include "UnityEngine/UI/LayoutElement.hpp"
 #include "UnityEngine/UI/VerticalLayoutGroup.hpp"
 #include "UnityEngine/Vector2.hpp"
+#include "UnityEngine/Vector3.hpp"
+#include "UnityEngine/EventSystems/BaseEventData.hpp"
+#include "UnityEngine/EventSystems/EventTrigger.hpp"
+#include "UnityEngine/EventSystems/EventTriggerType.hpp"
+#include "UnityEngine/EventSystems/PointerEventData.hpp"
+#include "UnityEngine/EventSystems/RaycastResult.hpp"
+#include "UnityEngine/Events/UnityAction_1.hpp"
+#include "System/Collections/Generic/List_1.hpp"
+#include "TMPro/TMP_TextInfo.hpp"
+#include "TMPro/TMP_CharacterInfo.hpp"
+#include <map>
 
 namespace SearchKeyboard {
 
@@ -102,13 +114,52 @@ namespace SearchKeyboard {
             ScheduleApply();
         }
 
+        // Accented letters, shown by holding the plain letter (like on a phone)
+        const std::map<std::string, std::vector<std::string>> ACCENTS = {
+            {"a", {"\u00e0"}}, {"e", {"\u00e8", "\u00e9"}}, {"i", {"\u00ec"}}, {"o", {"\u00f2", "\u00f3"}}, {"u", {"\u00f9"}},
+        };
+        constexpr auto LONG_PRESS = std::chrono::milliseconds(450);
+
+        // Row that replaces the typed text while choosing an accent
+        UnityW<UnityEngine::GameObject> accentRow;
+        std::vector<UnityEngine::UI::Button*> accentButtons;
+        std::vector<std::string> accentChoices;
+        // Key being held: increases on every press, so a late timer can tell it's outdated
+        std::atomic<int> pressCount = 0;
+        bool keyHeld = false;
+        bool accentsShown = false;
+
+        void Insert(std::string const& character);
+
+        void HideAccents() {
+            accentsShown = false;
+            if (accentRow) accentRow->SetActive(false);
+            if (display) display->get_gameObject()->SetActive(true);
+        }
+
+        void ShowAccents(std::string const& letter) {
+            auto it = ACCENTS.find(letter);
+            if (it == ACCENTS.end() || !accentRow) return;
+            accentChoices = it->second;
+            for (size_t i = 0; i < accentButtons.size(); i++) {
+                bool used = i < accentChoices.size();
+                accentButtons[i]->get_gameObject()->SetActive(used);
+                if (used) BSML::Lite::SetButtonText(accentButtons[i], accentChoices[i]);
+            }
+            accentsShown = true;
+            if (display) display->get_gameObject()->SetActive(false);
+            accentRow->SetActive(true);
+        }
+
         void Insert(std::string const& character) {
+            HideAccents();
             characters.insert(characters.begin() + cursor, character);
             cursor++;
             Edited();
         }
 
         void Backspace() {
+            HideAccents();
             if (cursor == 0) return;
             characters.erase(characters.begin() + (cursor - 1));
             cursor--;
@@ -116,6 +167,7 @@ namespace SearchKeyboard {
         }
 
         void DeleteWord() {
+            HideAccents();
             if (cursor == 0) return;
             while (cursor > 0 && characters[cursor - 1] == " ") {
                 characters.erase(characters.begin() + (--cursor));
@@ -127,19 +179,51 @@ namespace SearchKeyboard {
         }
 
         void Clear() {
+            HideAccents();
             characters.clear();
             cursor = 0;
             Edited();
         }
 
-        void MoveCursor(int step) {
-            if (step < 0 && cursor > 0) cursor--;
-            if (step > 0 && cursor < characters.size()) cursor++;
+        void AddPointerEvent(UnityEngine::GameObject* object, UnityEngine::EventSystems::EventTriggerType type, std::function<void(UnityEngine::EventSystems::BaseEventData*)> callback) {
+            auto trigger = object->GetComponent<UnityEngine::EventSystems::EventTrigger*>();
+            if (!trigger) trigger = object->AddComponent<UnityEngine::EventSystems::EventTrigger*>();
+            auto entry = UnityEngine::EventSystems::EventTrigger_Entry::New_ctor();
+            entry->eventID = type;
+            entry->callback = UnityEngine::EventSystems::EventTrigger_TriggerEvent::New_ctor();
+            entry->callback->AddListener(custom_types::MakeDelegate<UnityEngine::Events::UnityAction_1<UnityEngine::EventSystems::BaseEventData*>*>(callback));
+            trigger->get_triggers()->Add(entry);
+        }
+
+        // Tap on the typed text: put the cursor between the two letters nearest to the tap
+        void PlaceCursorAt(UnityEngine::EventSystems::BaseEventData* eventData) {
+            if (!display || characters.empty() || !eventData) return;
+            auto pointer = reinterpret_cast<UnityEngine::EventSystems::PointerEventData*>(eventData);
+            auto hit = pointer->get_pointerPressRaycast().worldPosition;
+            if (hit.x == 0 && hit.y == 0 && hit.z == 0) hit = pointer->get_pointerCurrentRaycast().worldPosition;
+            float x = display->get_transform()->InverseTransformPoint(hit).x;
+
+            // The text on screen is: letters before the cursor, the "|" cursor, letters after
+            auto textInfo = display->get_textInfo();
+            int count = textInfo->characterCount;
+            int boundary = count;
+            for (int i = 0; i < count; i++) {
+                auto const& info = textInfo->characterInfo[i];
+                if (x < (info.bottomLeft.x + info.topRight.x) / 2.0f) {
+                    boundary = i;
+                    break;
+                }
+            }
+            // Don't count the "|" itself when it is before the tap
+            int letters = boundary - (static_cast<int>(cursor) < boundary ? 1 : 0);
+            cursor = static_cast<size_t>(std::clamp(letters, 0, static_cast<int>(characters.size())));
+            HideAccents();
             RefreshDisplay();
         }
 
         void Open() {
             if (!modal) return;
+            HideAccents();
             std::string text = field ? static_cast<std::string>(field->get_text()) : "";
             characters = SplitCharacters(text);
             cursor = characters.size();
@@ -180,10 +264,44 @@ namespace SearchKeyboard {
             return row->get_transform();
         }
 
+        // Letter with accented versions: a tap types the letter, holding it shows the accents
+        void AddAccentKey(UnityEngine::Transform* row, std::string const& key) {
+            auto button = BSML::Lite::CreateUIButton(row, key, UnityEngine::Vector2(0, 0), UnityEngine::Vector2(KEY_WIDTH, KEY_HEIGHT), nullptr);
+            SetLayoutSize(button, KEY_WIDTH, KEY_HEIGHT);
+            if (auto text = button->GetComponentInChildren<TMPro::TextMeshProUGUI*>()) {
+                text->set_fontSize(4.0f);
+                text->set_richText(false);
+            }
+            auto object = button->get_gameObject();
+            AddPointerEvent(object, UnityEngine::EventSystems::EventTriggerType::PointerDown, [key](auto) {
+                int press = ++pressCount;
+                keyHeld = true;
+                std::thread([press, key] {
+                    std::this_thread::sleep_for(LONG_PRESS);
+                    BSML::MainThreadScheduler::Schedule([press, key] {
+                        if (press == pressCount && keyHeld) ShowAccents(key);
+                    });
+                }).detach();
+            });
+            AddPointerEvent(object, UnityEngine::EventSystems::EventTriggerType::PointerUp, [key](auto) {
+                if (!keyHeld) return;
+                keyHeld = false;
+                // Short press: type the plain letter (a long press already opened the accents)
+                if (!accentsShown) Insert(key);
+            });
+            AddPointerEvent(object, UnityEngine::EventSystems::EventTriggerType::PointerExit, [](auto) {
+                keyHeld = false;
+            });
+        }
+
         void AddCharacterRow(UnityEngine::Transform* parent, std::vector<std::string> const& keys) {
             auto row = AddRow(parent);
             for (auto const& key : keys) {
-                AddKey(row, key, KEY_WIDTH, [key] { Insert(key); });
+                if (ACCENTS.contains(key)) {
+                    AddAccentKey(row, key);
+                } else {
+                    AddKey(row, key, KEY_WIDTH, [key] { Insert(key); });
+                }
             }
         }
 
@@ -206,28 +324,45 @@ namespace SearchKeyboard {
             layoutRect->set_sizeDelta(UnityEngine::Vector2(-4, -4));
             layoutRect->set_anchoredPosition(UnityEngine::Vector2(0, 0));
 
-            // Typed text with the cursor
-            display = BSML::Lite::CreateText(layout->get_transform(), "", TMPro::FontStyles::Normal, 5.0f, UnityEngine::Vector2(0, 0), UnityEngine::Vector2(110, 7));
+            // Typed text with the cursor; tap it to move the cursor
+            display = BSML::Lite::CreateText(layout->get_transform(), "", TMPro::FontStyles::Normal, 5.0f, UnityEngine::Vector2(0, 0), UnityEngine::Vector2(110, KEY_HEIGHT));
             display->set_alignment(TMPro::TextAlignmentOptions::Center);
             display->set_richText(true);
-            SetLayoutSize(display, 110, 7);
+            display->set_enableWordWrapping(false);
+            display->set_raycastTarget(true);
+            SetLayoutSize(display, 110, KEY_HEIGHT);
+            AddPointerEvent(display->get_gameObject(), UnityEngine::EventSystems::EventTriggerType::PointerClick, [](UnityEngine::EventSystems::BaseEventData* data) {
+                PlaceCursorAt(data);
+            });
+
+            // Accent choices, shown in place of the text while a letter is held
+            auto accents = AddRow(layout->get_transform());
+            accentRow = accents->get_gameObject();
+            for (int i = 0; i < 2; i++) {
+                int index = i;
+                auto button = BSML::Lite::CreateUIButton(accents, "", UnityEngine::Vector2(0, 0), UnityEngine::Vector2(KEY_WIDTH * 1.4f, KEY_HEIGHT), [index] {
+                    if (index < static_cast<int>(accentChoices.size())) Insert(accentChoices[index]);
+                });
+                SetLayoutSize(button, KEY_WIDTH * 1.4f, KEY_HEIGHT);
+                if (auto text = button->GetComponentInChildren<TMPro::TextMeshProUGUI*>()) text->set_fontSize(4.5f);
+                accentButtons.push_back(button);
+            }
+            accentRow->SetActive(false);
 
             auto keys = layout->get_transform();
             {
                 auto row = AddRow(keys);
-                for (std::string key : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "'"}) {
+                for (std::string key : {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}) {
                     AddKey(row, key, KEY_WIDTH, [key] { Insert(key); });
                 }
                 AddKey(row, "Canc", KEY_WIDTH * 1.5f, [] { Backspace(); });
             }
-            AddCharacterRow(keys, {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "è", "é"});
-            AddCharacterRow(keys, {"a", "s", "d", "f", "g", "h", "j", "k", "l", "ò", "à", "ù"});
-            AddCharacterRow(keys, {"z", "x", "c", "v", "b", "n", "m", ",", ".", "-", "&", "ì"});
+            AddCharacterRow(keys, {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "'"});
+            AddCharacterRow(keys, {"a", "s", "d", "f", "g", "h", "j", "k", "l", "&"});
+            AddCharacterRow(keys, {"z", "x", "c", "v", "b", "n", "m", ",", ".", "-"});
             {
                 auto row = AddRow(keys);
-                AddKey(row, "<", KEY_WIDTH * 1.3f, [] { MoveCursor(-1); });
-                AddKey(row, ">", KEY_WIDTH * 1.3f, [] { MoveCursor(1); });
-                AddKey(row, "Spazio", KEY_WIDTH * 3.6f, [] { Insert(" "); });
+                AddKey(row, "Spazio", KEY_WIDTH * 5.0f, [] { Insert(" "); });
                 AddKey(row, "Parola", KEY_WIDTH * 1.8f, [] { DeleteWord(); });
                 AddKey(row, "Svuota", KEY_WIDTH * 1.8f, [] { Clear(); });
                 AddKey(row, "Fatto", KEY_WIDTH * 1.8f, [] { Close(); });
@@ -251,6 +386,13 @@ namespace SearchKeyboard {
             auto button = touchArea->AddComponent<UnityEngine::UI::Button*>();
             button->get_onClick()->AddListener(custom_types::MakeDelegate<UnityEngine::Events::UnityAction*>(
                 std::function<void()>([] { Open(); })));
+
+            // Keep the field's X (clear) button usable: move it on top of the touch area,
+            // so tapping it clears the search instead of opening the keyboard
+            if (auto clearButton = inputField->_clearSearchButton) {
+                clearButton->get_transform()->SetParent(touchArea->get_transform(), true);
+                clearButton->get_transform()->SetAsLastSibling();
+            }
         }
     }
 
