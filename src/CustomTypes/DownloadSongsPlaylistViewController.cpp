@@ -48,30 +48,18 @@ void DownloadSongsPlaylistViewController::DidActivate(bool firstActivation, bool
 
     gameObject->AddComponent<HMUI::Touchable*>();
 
-    list = BSML::Lite::CreateScrollableCustomSourceList<PlaylistCore::CustomListSource*>(transform, {-50, -35}, {15, 70}, [this](int idx) {
-        if (idx < loadedPlaylists.size())
-            selectedPlaylist = loadedPlaylists[idx];
-    });
-    list->setType(csTypeOf(PlaylistCore::CoverTableCell*));
-
-    RefreshPlaylistList();
-
-    auto toggle = BSML::Lite::CreateToggle(transform, "Download To Playlist", downloadToPlaylistEnabled, {-50, -70}, [](bool enabled) {
-        downloadToPlaylistEnabled = enabled;
-    });
-    toggle->GetComponent<UnityEngine::UI::LayoutElement*>()->preferredWidth = 45;
-    auto sizeFitter = toggle->gameObject->AddComponent<UnityEngine::UI::ContentSizeFitter*>();
-    sizeFitter->horizontalFit = UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize;
+    // Playlist list and "Download To Playlist" removed for now: songs are only downloaded
+    // (no list means no selected playlist, so downloads go to no playlist)
 
     CreateFiltersPanel();
 }
 
-// Panel with the extra BeatSaver search filters, to the right of the playlist list
+// Panel with the extra BeatSaver search filters and the song details
 void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
     auto panelObject = UnityEngine::GameObject::New_ctor();
     auto parent = panelObject->AddComponent<UnityEngine::RectTransform*>();
     parent->SetParent(transform, false);
-    parent->set_localPosition({15, 0, 0});
+    parent->set_localPosition({0, 0, 0});
 
     // Column with the filters panel on top and the song details panel below
     auto column = BSML::Lite::CreateVerticalLayoutGroup(parent);

@@ -15,6 +15,7 @@ using namespace TMPro;
 using namespace SongDownloaderPlus;
 
 SearchEntry::SearchEntry(GameObject* _gameObject, TextMeshProUGUI* _line1Component, TextMeshProUGUI* _line2Component, HMUI::ImageView* _coverImageView, Button* _downloadButton, Image* _selectionTint, TextMeshProUGUI* _ratingText) : gameObject(_gameObject), line1Component(_line1Component), line2Component(_line2Component), coverImageView(_coverImageView), downloadButton(_downloadButton), selectionTint(_selectionTint), ratingText(_ratingText) {
+    if (selectionTint) backgroundColor = selectionTint->get_color();
 }
 
 // 0..1 rating -> five stars, rounded to the nearest half star (0.82 -> "★★★★☆")
@@ -252,8 +253,11 @@ std::string SearchEntry::GetPreviewURL() {
 void SearchEntry::UpdateSelection() {
     if (!selectionTint) return;
     bool selected = !SongPreview::CurrentHash().empty() && SongPreview::CurrentHash() == GetSongHash();
-    // Light blue tint on the selected row, transparent on the others
-    selectionTint->set_color(selected ? UnityEngine::Color(0.25f, 0.65f, 1.0f, 0.22f) : UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.0f));
+    // Selected row: its usual background, just a little lighter and more visible
+    auto c = backgroundColor;
+    selectionTint->set_color(selected
+        ? UnityEngine::Color(std::min(1.0f, c.r + 0.10f), std::min(1.0f, c.g + 0.12f), std::min(1.0f, c.b + 0.16f), std::min(1.0f, c.a + 0.2f))
+        : c);
 }
 
 void SearchEntry::SetRatingStars(std::string const& stars) {

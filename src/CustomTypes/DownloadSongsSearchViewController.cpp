@@ -106,23 +106,23 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         static ConstString bgName("BG");
         Transform* backgroundTransform = levelBarTransform->Find(bgName);
         backgroundTransform->set_localScale(Vector3(1.5f, 1.0f, 1.0f));
+        // Cover a bit smaller and higher, to leave room for the stars under it
         auto prefabArtwork = levelBar->get_transform()->Find(songArtworkName);
-        prefabArtwork->set_localScale(Vector3(0.96f, 0.96f, 0.96f));
+        prefabArtwork->set_localScale(Vector3(0.8f, 0.8f, 0.8f));
+        auto artworkPosition = prefabArtwork->get_localPosition();
+        prefabArtwork->set_localPosition(Vector3(artworkPosition.x, artworkPosition.y + 1.5f, artworkPosition.z));
 
-        // Dark strip along the bottom of the cover, with the rating stars in it
+        // Rating stars just under the cover, without a background
         static ConstString ratingStripName("RatingStrip");
         auto ratingStrip = GameObject::New_ctor(ratingStripName);
         auto stripRect = ratingStrip->AddComponent<RectTransform*>();
         stripRect->SetParent(prefabArtwork, false);
         stripRect->set_anchorMin(Vector2(0.0f, 0.0f));
         stripRect->set_anchorMax(Vector2(1.0f, 0.0f));
-        stripRect->set_pivot(Vector2(0.5f, 0.0f));
-        stripRect->set_sizeDelta(Vector2(0.0f, 3.2f));
-        stripRect->set_anchoredPosition(Vector2(0.0f, 0.0f));
-        auto stripImage = ratingStrip->AddComponent<UnityEngine::UI::Image*>();
-        stripImage->set_color(UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.7f));
-        stripImage->set_raycastTarget(false);
-        auto ratingText = CreateText(stripRect, "", TMPro::FontStyles::Normal, 2.6f, Vector2(0.0f, 0.0f), Vector2(0.0f, 0.0f));
+        stripRect->set_pivot(Vector2(0.5f, 1.0f));
+        stripRect->set_sizeDelta(Vector2(4.0f, 3.6f));
+        stripRect->set_anchoredPosition(Vector2(0.0f, -0.2f));
+        auto ratingText = CreateText(stripRect, "", TMPro::FontStyles::Normal, 3.0f, Vector2(0.0f, 0.0f), Vector2(0.0f, 0.0f));
         auto ratingTextRect = ratingText->GetComponent<RectTransform*>();
         ratingTextRect->set_anchorMin(Vector2(0.0f, 0.0f));
         ratingTextRect->set_anchorMax(Vector2(1.0f, 1.0f));
@@ -132,8 +132,8 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         ratingText->set_color(UnityEngine::Color(1.0f, 0.78f, 0.24f, 1.0f));
         ratingText->set_raycastTarget(false);
 
-        // Touch area over the whole row (same size as its background): tapping the row
-        // selects the song and plays its preview. It also tints the row when selected.
+        // Invisible touch area over the whole row (same size as its background): tapping
+        // the row selects the song and plays its preview
         static ConstString rowClickAreaName("RowClickArea");
         auto rowClickArea = GameObject::New_ctor(rowClickAreaName);
         auto clickRect = rowClickArea->AddComponent<RectTransform*>();
@@ -164,7 +164,9 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         downloadButton->get_transform()->set_localPosition(Vector3(36.5f, -7.0f, 0.0f));
         Transform* rowClickTransform = copyLevelBar->get_transform()->Find(rowClickAreaChildName);
         Button* rowButton = rowClickTransform->GetComponent<Button*>();
-        UnityEngine::UI::Image* selectionTint = rowClickTransform->GetComponent<UnityEngine::UI::Image*>();
+        // The selected row is shown by lightening its own background, which follows the row's shape
+        static ConstString rowBackgroundName("BG");
+        UnityEngine::UI::Image* selectionTint = copyLevelBar->get_transform()->Find(rowBackgroundName)->GetComponent<UnityEngine::UI::Image*>();
         Transform* artworkTransform = copyLevelBar->get_transform()->Find(songArtworkName);
         HMUI::ImageView* artwork = artworkTransform->GetComponent<HMUI::ImageView*>();
         static ConstString ratingStripChildName("RatingStrip");

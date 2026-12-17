@@ -5,6 +5,7 @@
 #include "UnityEngine/Transform.hpp"
 #include "UnityEngine/UI/Button.hpp"
 #include "UnityEngine/UI/Image.hpp"
+#include "UnityEngine/Color.hpp"
 #include "HMUI/ViewController.hpp"
 #include "HMUI/ImageView.hpp"
 #include "HMUI/InputFieldView.hpp"
@@ -42,6 +43,8 @@ namespace SongDownloaderPlus {
         UnityEngine::UI::Button* downloadButton;
         UnityEngine::UI::Image* selectionTint;
         TMPro::TextMeshProUGUI* ratingText;
+        // Background color of the row when not selected
+        UnityEngine::Color backgroundColor;
 
     public:
         enum class MapType {
