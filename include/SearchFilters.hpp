@@ -20,12 +20,18 @@ namespace SearchFilters {
     inline const std::vector<std::string_view> MinStarsLabels = { "Any", "★★☆☆☆ +", "★★★☆☆ +", "★★★★☆ +", "★★★★½ +" };
     inline const std::vector<std::string_view> MinStarsRatings = { "", "0.4", "0.6", "0.8", "0.9" };
     inline const std::vector<std::string_view> UploadedLabels = { "Any time", "Last month", "Last 6 months", "Last year", "Last 2 years" };
+    // Game modes ("characteristics"): labels shown, and the names BeatSaver uses
+    inline const std::vector<std::string_view> ModeLabels = { "Any", "Standard", "One Saber", "No Arrows", "90 Degree", "360 Degree", "Lightshow", "Lawless", "Legacy" };
+    inline const std::vector<std::string_view> ModeValues = { "", "Standard", "OneSaber", "NoArrows", "90Degree", "360Degree", "Lightshow", "Lawless", "Legacy" };
     inline const std::vector<std::string_view> DifficultyLabels = { "Any", "Easy", "Normal", "Hard", "Expert", "Expert+" };
     inline const std::vector<std::string_view> NPSLabels = { "Any", "0 - 3", "3 - 5", "5 - 7", "7 - 9", "9+" };
     inline const std::vector<std::string_view> SearchInLabels = { "Everything", "Artist Only" };
 
     // Query string parameters to append to the search URL (each one starting with '&')
     std::string BuildExtraParams(std::string const& query);
+
+    // BeatSaver name of the selected game mode, empty for "Any"
+    std::string SelectedMode();
 
     // True if this map passes the filters that are applied locally
     bool Matches(BeatSaver::Beatmap const& map, std::string const& query);

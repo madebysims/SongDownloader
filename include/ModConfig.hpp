@@ -20,6 +20,7 @@ DECLARE_CONFIG(ModConfig) {
     // Saved under a new name so old percentage choices ("80%") are not reused as star labels
     CONFIG_VALUE(MinStars, std::string, "Min Stars", "Any", "Rating from upvotes and downvotes: 5 stars = 100% liked");
     CONFIG_VALUE(UploadedWithin, std::string, "Uploaded", "Any time", "Only maps uploaded recently");
+    CONFIG_VALUE(Mode, std::string, "Mode", "Any", "Only maps with this game mode (360, 90, One Saber...)");
     CONFIG_VALUE(Difficulty, std::string, "Difficulty", "Any", "Only maps that have this difficulty");
     CONFIG_VALUE(NPSRange, std::string, "NPS", "Any", "Notes per second (on the selected difficulty, if any)");
     CONFIG_VALUE(SearchIn, std::string, "Search In", "Everything", "Artist Only: keep maps whose artist contains the search text");

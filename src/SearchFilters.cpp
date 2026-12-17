@@ -47,6 +47,17 @@ namespace SearchFilters {
             return std::nullopt;
         }
 
+    }
+
+    std::string SelectedMode() {
+        auto value = getModConfig().Mode.GetValue();
+        for (size_t i = 1; i < ModeLabels.size(); i++) {
+            if (value == ModeLabels[i]) return std::string(ModeValues[i]);
+        }
+        return "";
+    }
+
+    namespace {
         bool ArtistOnly(std::string const& query) {
             return getModConfig().SearchIn.GetValue() == "Artist Only" && !Trim(query).empty();
         }
@@ -95,6 +106,9 @@ namespace SearchFilters {
             if (nps->second < 1000.0f) params += "&maxNps=" + std::to_string(nps->second);
         }
 
+        auto mode = SelectedMode();
+        if (!mode.empty()) params += "&characteristics=" + mode;
+
         if (HasLocalFilter(query)) params += "&pageSize=" + std::to_string(FILTERED_PAGE_SIZE);
 
         return params;
@@ -106,12 +120,15 @@ namespace SearchFilters {
             if (artist.find(ToLower(Trim(query))) == std::string::npos) return false;
         }
 
+        // Difficulty and NPS are checked on the selected game mode, if any
         auto difficulty = SelectedDifficulty();
         auto nps = SelectedNPSRange();
-        if (difficulty.empty() && !nps) return true;
+        auto mode = SelectedMode();
+        if (difficulty.empty() && !nps && mode.empty()) return true;
         if (map.GetVersions().empty()) return false;
 
         for (auto const& diff : map.GetVersions().front().GetDiffs()) {
+            if (!mode.empty() && diff.GetCharacteristic() != mode) continue;
             if (!difficulty.empty() && diff.GetDifficulty() != difficulty) continue;
             if (nps && (diff.GetNPS() < nps->first || diff.GetNPS() > nps->second)) continue;
             return true;

@@ -17,6 +17,7 @@
 #include "CustomTypes/DownloadSongsSearchViewController.hpp"
 #include "ModConfig.hpp"
 #include "SearchFilters.hpp"
+#include "SongDetails.hpp"
 
 DEFINE_TYPE(SongDownloader, DownloadSongsPlaylistViewController);
 
@@ -72,16 +73,21 @@ void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
     parent->SetParent(transform, false);
     parent->set_localPosition({15, 0, 0});
 
-    auto layout = BSML::Lite::CreateVerticalLayoutGroup(parent);
+    // Column with the filters panel on top and the song details panel below
+    auto column = BSML::Lite::CreateVerticalLayoutGroup(parent);
+    column->set_spacing(2.0f);
+    column->set_childForceExpandHeight(false);
+    column->set_childForceExpandWidth(false);
+    auto columnFitter = column->get_gameObject()->AddComponent<UnityEngine::UI::ContentSizeFitter*>();
+    columnFitter->set_horizontalFit(UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize);
+    columnFitter->set_verticalFit(UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize);
+
+    auto layout = BSML::Lite::CreateVerticalLayoutGroup(column->get_transform());
     auto layoutTransform = layout->GetComponent<UnityEngine::RectTransform*>();
     static ConstString backgroundName("round-rect-panel");
     layout->get_gameObject()->AddComponent<BSML::Backgroundable*>()->ApplyBackground(backgroundName);
-    layout->set_spacing(1.2f);
+    layout->set_spacing(0.6f);
     layout->set_padding(UnityEngine::RectOffset::New_ctor(3, 3, 2, 2));
-
-    auto layoutFitter = layout->get_gameObject()->AddComponent<UnityEngine::UI::ContentSizeFitter*>();
-    layoutFitter->set_horizontalFit(UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize);
-    layoutFitter->set_verticalFit(UnityEngine::UI::ContentSizeFitter::FitMode::PreferredSize);
 
     // Each dropdown saves its choice and runs the search again from page 1
     auto addFilter = [layoutTransform](auto& configValue, std::vector<std::string_view> const& labels) {
@@ -102,9 +108,12 @@ void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
     addFilter(config.MinUpVotes, SearchFilters::MinUpVotesLabels);
     addFilter(config.MinStars, SearchFilters::MinStarsLabels);
     addFilter(config.UploadedWithin, SearchFilters::UploadedLabels);
+    addFilter(config.Mode, SearchFilters::ModeLabels);
     addFilter(config.Difficulty, SearchFilters::DifficultyLabels);
     addFilter(config.NPSRange, SearchFilters::NPSLabels);
     addFilter(config.SearchIn, SearchFilters::SearchInLabels);
+
+    SongDetails::CreatePanel(column->get_transform());
 }
 
 PlaylistCore::Playlist* DownloadSongsPlaylistViewController::GetSelectedPlaylist() {

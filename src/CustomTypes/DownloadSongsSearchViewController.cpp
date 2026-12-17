@@ -2,6 +2,7 @@
 #include "SearchFilters.hpp"
 #include "SearchKeyboard.hpp"
 #include "SongPreview.hpp"
+#include "SongDetails.hpp"
 #include "TMPro/TextAlignmentOptions.hpp"
 #include "TMPro/FontStyles.hpp"
 #include "UnityEngine/UI/Image.hpp"
@@ -186,6 +187,7 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
                 auto& entry = searchEntries[i];
                 if (!entry.IsEnabled()) return;
                 SongPreview::Select(entry.GetSongHash(), entry.GetPreviewURL());
+                if (entry.MapType == SearchEntry::MapType::BeatSaver) SongDetails::Show(entry.GetBeatmap());
             }
         ));
         downloadButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityAction*>(
@@ -669,6 +671,7 @@ void DownloadSongsSearchViewController::DidActivate(bool firstActivation, bool a
 
         // Keep the highlighted row in step with the selected song
         SongPreview::SetOnChanged([] {
+            if (SongPreview::CurrentHash().empty()) SongDetails::Clear();
             if (!searchViewController) return;
             for (auto& entry : searchViewController->searchEntries) {
                 if (entry.IsEnabled()) entry.UpdateSelection();
