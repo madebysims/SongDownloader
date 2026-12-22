@@ -130,7 +130,8 @@ void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
     auto panelObject = UnityEngine::GameObject::New_ctor();
     auto parent = panelObject->AddComponent<UnityEngine::RectTransform*>();
     parent->SetParent(transform, false);
-    parent->set_localPosition({0, 0, 0});
+    // Lower than the centre: at the top the first dropdown could not be selected
+    parent->set_localPosition({0, -10, 0});
 
     // Column with the filters panel on top and the song details panel below
     auto column = BSML::Lite::CreateVerticalLayoutGroup(parent);
@@ -183,6 +184,7 @@ void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
     addFilter(config.Difficulty, SearchFilters::DifficultyLabels);
     addFilter(config.NPSRange, SearchFilters::NPSLabels);
     addFilter(config.SearchIn, SearchFilters::SearchInLabels);
+    addFilter(config.Quality, SearchFilters::QualityLabels);
 
     // Favorites row: "Preferiti  [1] [2] [3]  [Salva]"
     auto presetRow = BSML::Lite::CreateHorizontalLayoutGroup(layoutTransform);

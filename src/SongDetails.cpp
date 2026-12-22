@@ -21,7 +21,7 @@ namespace SongDetails {
 
     namespace {
         constexpr float PANEL_WIDTH = 66.0f;
-        constexpr float TEXT_HEIGHT = 24.0f;
+        constexpr float TEXT_HEIGHT = 20.0f;
 
         UnityW<HMUI::CurvedTextMeshPro> text;
 
@@ -79,7 +79,7 @@ namespace SongDetails {
         layout->get_gameObject()->AddComponent<BSML::Backgroundable*>()->ApplyBackground(backgroundName);
         layout->set_padding(UnityEngine::RectOffset::New_ctor(3, 3, 2, 2));
 
-        text = BSML::Lite::CreateText(layout->get_transform(), "", TMPro::FontStyles::Normal, 2.6f, UnityEngine::Vector2(0, 0), UnityEngine::Vector2(PANEL_WIDTH, TEXT_HEIGHT));
+        text = BSML::Lite::CreateText(layout->get_transform(), "", TMPro::FontStyles::Normal, 2.4f, UnityEngine::Vector2(0, 0), UnityEngine::Vector2(PANEL_WIDTH, TEXT_HEIGHT));
         text->set_alignment(TMPro::TextAlignmentOptions::TopLeft);
         text->set_richText(true);
         auto layoutElement = text->get_gameObject()->AddComponent<UnityEngine::UI::LayoutElement*>();

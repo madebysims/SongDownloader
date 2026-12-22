@@ -25,6 +25,7 @@ namespace SearchFilters {
     inline const std::vector<std::string_view> ModeValues = { "", "Standard", "OneSaber", "NoArrows", "90Degree", "360Degree", "Lightshow", "Lawless", "Legacy" };
     inline const std::vector<std::string_view> DifficultyLabels = { "Any", "Easy", "Normal", "Hard", "Expert", "Expert+" };
     inline const std::vector<std::string_view> NPSLabels = { "Any", "0 - 3", "3 - 5", "5 - 7", "7 - 9", "9+" };
+    inline const std::vector<std::string_view> QualityLabels = { "Any", "Curated", "Verified Mappers" };
     inline const std::vector<std::string_view> SearchInLabels = { "Everything", "Artist Only" };
 
     // Query string parameters to append to the search URL (each one starting with '&')

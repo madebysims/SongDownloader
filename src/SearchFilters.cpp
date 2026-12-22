@@ -109,6 +109,11 @@ namespace SearchFilters {
         auto mode = SelectedMode();
         if (!mode.empty()) params += "&characteristics=" + mode;
 
+        // Quality: curated maps (picked by BeatSaver curators) or maps by verified mappers
+        auto quality = config.Quality.GetValue();
+        if (quality == "Curated") params += "&curated=true";
+        else if (quality == "Verified Mappers") params += "&verified=true";
+
         if (HasLocalFilter(query)) params += "&pageSize=" + std::to_string(FILTERED_PAGE_SIZE);
 
         return params;

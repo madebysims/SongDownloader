@@ -45,7 +45,7 @@ namespace SearchKeyboard {
         // without sending a request for every letter
         constexpr auto SEARCH_DELAY = std::chrono::milliseconds(700);
 
-        constexpr float KEY_WIDTH = 8.5f;
+        constexpr float KEY_WIDTH = 8.8f;
         constexpr float KEY_HEIGHT = 8.0f;
 
         UnityW<HMUI::InputFieldView> field;
@@ -196,11 +196,13 @@ namespace SearchKeyboard {
         }
 
         // Tap on the typed text: put the cursor between the two letters nearest to the tap
-        void PlaceCursorAt(UnityEngine::EventSystems::BaseEventData* eventData) {
+        // dragging: use where the pointer is now (trigger held), not where it was pressed
+        void PlaceCursorAt(UnityEngine::EventSystems::BaseEventData* eventData, bool dragging) {
             if (!display || characters.empty() || !eventData) return;
             auto pointer = reinterpret_cast<UnityEngine::EventSystems::PointerEventData*>(eventData);
-            auto hit = pointer->get_pointerPressRaycast().worldPosition;
+            auto hit = dragging ? pointer->get_pointerCurrentRaycast().worldPosition : pointer->get_pointerPressRaycast().worldPosition;
             if (hit.x == 0 && hit.y == 0 && hit.z == 0) hit = pointer->get_pointerCurrentRaycast().worldPosition;
+            if (hit.x == 0 && hit.y == 0 && hit.z == 0) return;
             float x = display->get_transform()->InverseTransformPoint(hit).x;
 
             // The text on screen is: letters before the cursor, the "|" cursor, letters after
@@ -256,7 +258,7 @@ namespace SearchKeyboard {
 
         UnityEngine::Transform* AddRow(UnityEngine::Transform* parent) {
             auto row = BSML::Lite::CreateHorizontalLayoutGroup(parent);
-            row->set_spacing(0.6f);
+            row->set_spacing(0.25f);
             row->set_childAlignment(UnityEngine::TextAnchor::MiddleCenter);
             row->set_childForceExpandWidth(false);
             row->set_childForceExpandHeight(false);
@@ -314,7 +316,7 @@ namespace SearchKeyboard {
             modal->moveToCenter = false;
 
             auto layout = BSML::Lite::CreateVerticalLayoutGroup(modal->get_transform());
-            layout->set_spacing(0.8f);
+            layout->set_spacing(0.3f);
             layout->set_childAlignment(UnityEngine::TextAnchor::MiddleCenter);
             layout->set_childForceExpandHeight(false);
             layout->set_childForceExpandWidth(false);
@@ -324,15 +326,18 @@ namespace SearchKeyboard {
             layoutRect->set_sizeDelta(UnityEngine::Vector2(-4, -4));
             layoutRect->set_anchoredPosition(UnityEngine::Vector2(0, 0));
 
-            // Typed text with the cursor; tap it to move the cursor
+            // Typed text with the cursor; tap it, or hold the trigger and slide, to move the cursor
             display = BSML::Lite::CreateText(layout->get_transform(), "", TMPro::FontStyles::Normal, 5.0f, UnityEngine::Vector2(0, 0), UnityEngine::Vector2(110, KEY_HEIGHT));
             display->set_alignment(TMPro::TextAlignmentOptions::Center);
             display->set_richText(true);
             display->set_enableWordWrapping(false);
             display->set_raycastTarget(true);
             SetLayoutSize(display, 110, KEY_HEIGHT);
-            AddPointerEvent(display->get_gameObject(), UnityEngine::EventSystems::EventTriggerType::PointerClick, [](UnityEngine::EventSystems::BaseEventData* data) {
-                PlaceCursorAt(data);
+            AddPointerEvent(display->get_gameObject(), UnityEngine::EventSystems::EventTriggerType::PointerDown, [](UnityEngine::EventSystems::BaseEventData* data) {
+                PlaceCursorAt(data, false);
+            });
+            AddPointerEvent(display->get_gameObject(), UnityEngine::EventSystems::EventTriggerType::Drag, [](UnityEngine::EventSystems::BaseEventData* data) {
+                PlaceCursorAt(data, true);
             });
 
             // Accent choices, shown in place of the text while a letter is held
@@ -392,6 +397,9 @@ namespace SearchKeyboard {
             if (auto clearButton = inputField->_clearSearchButton) {
                 clearButton->get_transform()->SetParent(touchArea->get_transform(), true);
                 clearButton->get_transform()->SetAsLastSibling();
+                // After clearing, open the keyboard right away to type the new search
+                clearButton->get_onClick()->AddListener(custom_types::MakeDelegate<UnityEngine::Events::UnityAction*>(
+                    std::function<void()>([] { BSML::MainThreadScheduler::Schedule([] { Open(); }); })));
             }
         }
     }
