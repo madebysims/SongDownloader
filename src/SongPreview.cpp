@@ -40,21 +40,18 @@ namespace SongPreview {
             return container->Resolve<GlobalNamespace::SongPreviewPlayer*>();
         }
 
-        // Plays the clip and starts it again each time it ends, like the game's previews, until
-        // another song is selected or the screen is closed; then the clip is freed
+        // Plays the clip once
         void PlayLooped(UnityEngine::AudioClip* clip, int id) {
             auto player = GetPlayer();
             if (!clip || !player || id != requestId) {
                 if (clip) UnityEngine::Object::Destroy(clip);
                 return;
             }
+            // When it ends (or another song takes over): free the clip. The song stays
+            // selected; tapping it again plays the preview again
             std::function<void()> onFadeOut = [clip, id]() {
-                if (id != requestId) {
-                    UnityEngine::Object::Destroy(clip);
-                    return;
-                }
-                // Ended by itself: start again on the next frame
-                BSML::MainThreadScheduler::Schedule([clip, id] { PlayLooped(clip, id); });
+                UnityEngine::Object::Destroy(clip);
+                if (id == requestId) playing = false;
             };
             player->CrossfadeTo(clip, -5, 0, clip->get_length(), BSML::MakeDelegate<System::Action*>(onFadeOut));
         }
@@ -88,7 +85,7 @@ namespace SongPreview {
 
     void Select(std::string const& hash, std::string const& previewUrl) {
         if (hash.empty() || previewUrl.empty()) return;
-        if (hash == currentHash && playing) return;  // already looping
+        if (hash == currentHash && playing) return;  // already playing
         requestId++;
         playing = true;
         bool changed = hash != currentHash;

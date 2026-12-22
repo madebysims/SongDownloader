@@ -27,6 +27,10 @@
 #include "UnityEngine/UI/LayoutElement.hpp"
 #include "GlobalNamespace/LevelSelectionNavigationController.hpp"
 #include "HMUI/ScrollView.hpp"
+#include "HMUI/ImageView.hpp"
+#include "UnityEngine/UI/ColorBlock.hpp"
+#include "UnityEngine/Sprite.hpp"
+#include "UnityEngine/Material.hpp"
 #include "HMUI/Touchable.hpp"
 #include "System/Action.hpp"
 
@@ -147,7 +151,50 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         clickRect->set_localScale(backgroundRect->get_localScale());
         auto clickImage = rowClickArea->AddComponent<UnityEngine::UI::Image*>();
         clickImage->set_color(UnityEngine::Color(0.0f, 0.0f, 0.0f, 0.0f));
-        rowClickArea->AddComponent<Button*>();
+
+        // Two light layers just above the row background, with the same slanted shape
+        // (same sprite and skew): one lights up while pointing at the row, one marks the
+        // selected song. They sit under the cover and the texts, and ignore taps.
+        auto backgroundImage = backgroundTransform->GetComponent<HMUI::ImageView*>();
+        auto makeOverlay = [&](StringW name) {
+            auto overlay = GameObject::New_ctor(name);
+            auto overlayRect = overlay->AddComponent<RectTransform*>();
+            overlayRect->SetParent(levelBarTransform, false);
+            overlayRect->set_anchorMin(backgroundRect->get_anchorMin());
+            overlayRect->set_anchorMax(backgroundRect->get_anchorMax());
+            overlayRect->set_pivot(backgroundRect->get_pivot());
+            overlayRect->set_sizeDelta(backgroundRect->get_sizeDelta());
+            overlayRect->set_anchoredPosition(backgroundRect->get_anchoredPosition());
+            overlayRect->set_localScale(backgroundRect->get_localScale());
+            overlayRect->SetSiblingIndex(backgroundTransform->GetSiblingIndex() + 1);
+            auto image = overlay->AddComponent<HMUI::ImageView*>();
+            if (backgroundImage) {
+                image->set_sprite(backgroundImage->get_sprite());
+                image->set_type(backgroundImage->get_type());
+                image->set_material(backgroundImage->get_material());
+                image->_skew = backgroundImage->_skew;
+            }
+            image->_gradient = false;
+            image->set_raycastTarget(false);
+            return image;
+        };
+        auto hoverOverlay = makeOverlay("RowHover");
+        hoverOverlay->set_color(UnityEngine::Color(1.0f, 1.0f, 1.0f, 0.10f));
+        auto selectedOverlay = makeOverlay("RowSelected");
+        selectedOverlay->set_color(UnityEngine::Color(1.0f, 1.0f, 1.0f, 0.0f));
+
+        // The touch area's button shows the hover layer only while pointing at the row
+        auto rowButtonPrefab = rowClickArea->AddComponent<Button*>();
+        rowButtonPrefab->set_targetGraphic(hoverOverlay);
+        auto colors = rowButtonPrefab->get_colors();
+        colors.set_normalColor(UnityEngine::Color(1.0f, 1.0f, 1.0f, 0.0f));
+        colors.set_highlightedColor(UnityEngine::Color(1.0f, 1.0f, 1.0f, 1.0f));
+        colors.set_pressedColor(UnityEngine::Color(1.0f, 1.0f, 1.0f, 1.0f));
+        colors.set_selectedColor(UnityEngine::Color(1.0f, 1.0f, 1.0f, 0.0f));
+        colors.set_disabledColor(UnityEngine::Color(1.0f, 1.0f, 1.0f, 0.0f));
+        colors.set_colorMultiplier(1.0f);
+        colors.set_fadeDuration(0.08f);
+        rowButtonPrefab->set_colors(colors);
 
         // Created after the touch area, so it stays on top and gets its own taps
         Button* prefabDownloadButton = CreateUIButton(levelBarTransform, "Download", "PracticeButton", {0, 0}, {21.0f, 11.0f}, nullptr);
@@ -164,9 +211,9 @@ void DownloadSongsSearchViewController::CreateEntries(Transform* parent) {
         downloadButton->get_transform()->set_localPosition(Vector3(36.5f, -7.0f, 0.0f));
         Transform* rowClickTransform = copyLevelBar->get_transform()->Find(rowClickAreaChildName);
         Button* rowButton = rowClickTransform->GetComponent<Button*>();
-        // The selected row is shown by lightening its own background, which follows the row's shape
-        static ConstString rowBackgroundName("BG");
-        UnityEngine::UI::Image* selectionTint = copyLevelBar->get_transform()->Find(rowBackgroundName)->GetComponent<UnityEngine::UI::Image*>();
+        // Layer that lights up the selected song
+        static ConstString rowSelectedName("RowSelected");
+        UnityEngine::UI::Image* selectionTint = copyLevelBar->get_transform()->Find(rowSelectedName)->GetComponent<UnityEngine::UI::Image*>();
         Transform* artworkTransform = copyLevelBar->get_transform()->Find(songArtworkName);
         HMUI::ImageView* artwork = artworkTransform->GetComponent<HMUI::ImageView*>();
         static ConstString ratingStripChildName("RatingStrip");

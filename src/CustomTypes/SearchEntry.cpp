@@ -253,11 +253,8 @@ std::string SearchEntry::GetPreviewURL() {
 void SearchEntry::UpdateSelection() {
     if (!selectionTint) return;
     bool selected = !SongPreview::CurrentHash().empty() && SongPreview::CurrentHash() == GetSongHash();
-    // Selected row: its usual background, just a little lighter and more visible
-    auto c = backgroundColor;
-    selectionTint->set_color(selected
-        ? UnityEngine::Color(std::min(1.0f, c.r + 0.10f), std::min(1.0f, c.g + 0.12f), std::min(1.0f, c.b + 0.16f), std::min(1.0f, c.a + 0.2f))
-        : c);
+    // Soft light over the selected row, nothing on the others
+    selectionTint->set_color(UnityEngine::Color(1.0f, 1.0f, 1.0f, selected ? 0.16f : 0.0f));
 }
 
 void SearchEntry::SetRatingStars(std::string const& stars) {
