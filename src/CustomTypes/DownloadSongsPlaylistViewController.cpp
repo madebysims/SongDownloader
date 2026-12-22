@@ -185,6 +185,7 @@ void DownloadSongsPlaylistViewController::CreateFiltersPanel() {
     addFilter(config.NPSRange, SearchFilters::NPSLabels);
     addFilter(config.SearchIn, SearchFilters::SearchInLabels);
     addFilter(config.Quality, SearchFilters::QualityLabels);
+    addFilter(config.Japanese, SearchFilters::JapaneseLabels);
 
     // Favorites row: "Preferiti  [1] [2] [3]  [Salva]"
     auto presetRow = BSML::Lite::CreateHorizontalLayoutGroup(layoutTransform);

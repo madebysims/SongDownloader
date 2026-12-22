@@ -3,6 +3,7 @@
 #include "SearchKeyboard.hpp"
 #include "SongPreview.hpp"
 #include "SongDetails.hpp"
+#include "PageButtons.hpp"
 #include "TMPro/TextAlignmentOptions.hpp"
 #include "TMPro/FontStyles.hpp"
 #include "UnityEngine/UI/Image.hpp"
@@ -347,6 +348,10 @@ void DownloadSongsSearchViewController::SearchSongs(int currentSearchIndex) {
                         if (currentSearchIndex == DownloadSongsSearchViewController::searchIndex) {
                             // Keep only the maps that pass the filters the API can't apply (difficulty, artist)
                             std::vector<BeatSaver::Beatmap> maps;
+                            if (page.has_value() && page.value().GetInfo().has_value()) {
+                                PageButtons::SetTotalPages(page.value().GetInfo().value().GetPages());
+                                PageButtons::Update(DownloadSongsSearchViewController::searchPage);
+                            }
                             if (page.has_value()) {
                                 for (auto& map : page.value().GetDocs()) {
                                     if (SearchFilters::Matches(map, DownloadSongsSearchViewController::SearchQuery)) maps.push_back(map);
@@ -641,6 +646,9 @@ void DownloadSongsSearchViewController::Search() {
 
 void DownloadSongsSearchViewController::SetPage(int page) {
     DownloadSongsSearchViewController::searchPage = page;
+    // Page 0 means a new search: its number of pages is not known yet
+    if (page == 0) PageButtons::SetTotalPages(-1);
+    PageButtons::Update(page);
 
     searchViewController->pageIncrement->set_Value(page + 1);
 }
@@ -692,12 +700,19 @@ void DownloadSongsSearchViewController::DidActivate(bool firstActivation, bool a
             [this](float newValue){
                 if(newValue - 1 != DownloadSongsSearchViewController::searchPage) {
                     DownloadSongsSearchViewController::searchPage = newValue - 1;
+                    PageButtons::Update(DownloadSongsSearchViewController::searchPage);
                     Search();
                 }
             }
         );
         Object::Destroy(pageIncrement->GetComponentInChildren<TextMeshProUGUI*>());
         Object::Destroy(pageIncrement->GetComponentInChildren<LayoutElement*>());
+
+        // Page numbers next to the - / + control, to jump straight to a page
+        PageButtons::Create(get_transform(), UnityEngine::Vector2(18.0f, -72.0f), [](int page) {
+            SetPage(page);
+            Search();
+        });
 
         // LoadingControl has to be added after the ScrollView, as otherwise it will be behind it and the RefreshButton unselectable
         GameObject* existingLoadingControl = Resources::FindObjectsOfTypeAll<LoadingControl*>()->First()->get_gameObject();

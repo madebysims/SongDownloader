@@ -367,9 +367,8 @@ namespace SearchKeyboard {
             AddCharacterRow(keys, {"z", "x", "c", "v", "b", "n", "m", ",", ".", "-"});
             {
                 auto row = AddRow(keys);
-                AddKey(row, "Spazio", KEY_WIDTH * 5.0f, [] { Insert(" "); });
+                AddKey(row, "Spazio", KEY_WIDTH * 6.5f, [] { Insert(" "); });
                 AddKey(row, "Parola", KEY_WIDTH * 1.8f, [] { DeleteWord(); });
-                AddKey(row, "Svuota", KEY_WIDTH * 1.8f, [] { Clear(); });
                 AddKey(row, "Fatto", KEY_WIDTH * 1.8f, [] { Close(); });
             }
         }
