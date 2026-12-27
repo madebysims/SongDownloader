@@ -21,7 +21,7 @@ DECLARE_CONFIG(ModConfig) {
     CONFIG_VALUE(MinStars, std::string, "Min Stars", "Any", "Rating from upvotes and downvotes: 5 stars = 100% liked");
     CONFIG_VALUE(UploadedWithin, std::string, "Uploaded", "Any time", "Only maps uploaded recently");
     CONFIG_VALUE(Quality, std::string, "Quality", "Any", "Curated: maps picked by BeatSaver curators. Verified Mappers: maps by verified mappers");
-    CONFIG_VALUE(Japanese, std::string, "Japanese/Anime", "Show", "Hide: no maps tagged Anime, J-Pop, J-Rock or Vocaloid, and none with Japanese letters in title or artist");
+    CONFIG_VALUE(Japanese, std::string, "Japanese/Anime", "Show", "Hide: leaves out maps tagged Anime, J-Pop, J-Rock or Vocaloid, maps with Japanese writing or anime words, and known Japanese artists");
     CONFIG_VALUE(Mode, std::string, "Mode", "Any", "Only maps with this game mode (360, 90, One Saber...)");
     CONFIG_VALUE(Difficulty, std::string, "Difficulty", "Any", "Only maps that have this difficulty");
     CONFIG_VALUE(NPSRange, std::string, "NPS", "Any", "Notes per second (on the selected difficulty, if any)");

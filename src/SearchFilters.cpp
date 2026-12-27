@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "ModConfig.hpp"
+#include "JapaneseFilter.hpp"
 
 namespace SearchFilters {
 
@@ -63,7 +64,7 @@ namespace SearchFilters {
         }
 
         bool HasLocalFilter(std::string const& query) {
-            return !SelectedDifficulty().empty() || ArtistOnly(query);
+            return !SelectedDifficulty().empty() || ArtistOnly(query) || getModConfig().Japanese.GetValue() == "Hide";
         }
 
         // Date N months ago, in the ISO format the API expects
@@ -122,26 +123,9 @@ namespace SearchFilters {
         return params;
     }
 
-    namespace {
-        // True if the text has Japanese kana (hiragana U+3040-309F, katakana U+30A0-30FF,
-        // half-width katakana U+FF66-FF9F); these are 3-byte UTF-8 sequences
-        bool HasJapaneseLetters(std::string const& text) {
-            for (size_t i = 0; i + 2 < text.size(); i++) {
-                unsigned char a = text[i], b = text[i + 1], c = text[i + 2];
-                if ((a & 0xF0) != 0xE0 || (b & 0xC0) != 0x80 || (c & 0xC0) != 0x80) continue;
-                unsigned int code = ((a & 0x0F) << 12) | ((b & 0x3F) << 6) | (c & 0x3F);
-                if ((code >= 0x3040 && code <= 0x30FF) || (code >= 0xFF66 && code <= 0xFF9F)) return true;
-            }
-            return false;
-        }
-    }
-
     bool Matches(BeatSaver::Beatmap const& map, std::string const& query) {
-        // Also catch Japanese songs that have no tag
-        if (getModConfig().Japanese.GetValue() == "Hide") {
-            auto const& metadata = map.GetMetadata();
-            if (HasJapaneseLetters(metadata.GetSongName()) || HasJapaneseLetters(metadata.GetSongSubName()) || HasJapaneseLetters(metadata.GetSongAuthorName())) return false;
-        }
+        // Also catch Japanese / anime songs that have no tag
+        if (getModConfig().Japanese.GetValue() == "Hide" && JapaneseFilter::LooksJapanese(map)) return false;
 
         if (ArtistOnly(query)) {
             auto artist = ToLower(map.GetMetadata().GetSongAuthorName());
